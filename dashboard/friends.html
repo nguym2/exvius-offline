@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Exvius friends and top-up</title>
+<style>
+* { box-sizing: border-box; }
+:root { color-scheme: dark; --edge: #4a78b8; }
+body { margin: 0; height: 100dvh; display: grid; grid-template: auto 1fr auto / 236px 1fr; font: 13.5px/1.3 "Helvetica Neue", system-ui, sans-serif; color: #fff; background: #020a2c url(art/image/ui/common/common_bg.png) center / cover fixed; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 3px solid #ffd95a; outline-offset: 1px; }
+input, select { background: #03112f; border: 1px solid var(--edge); border-radius: 5px; padding: 4px 7px; width: 100%; min-width: 0; }
+input:invalid { border-color: #ff6b5e; }
+.btn { border: 11px solid transparent; border-image: var(--button_middle_long1) 20 fill stretch; padding: 0 9px; text-shadow: 0 1px 3px #000; font-weight: 600; white-space: nowrap; }
+.btn.red { border-image-source: var(--button_middle_long_red1); }
+.btn:hover:not(:disabled) { filter: brightness(1.35); } .btn:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
+header { grid-column: 1 / 3; display: flex; gap: 6px; padding: 5px 12px; background: #000a; border-bottom: 1px solid var(--edge); }
+.tab { height: 38px; padding: 0 18px; background: var(--button_mini_long_off) center / 100% 100%; text-shadow: 0 1px 3px #000; font-weight: 600; }
+.tab[aria-selected=true], .tab[aria-pressed=true] { background-image: var(--button_mini_long_on); }
+nav { border-right: 1px solid var(--edge); background: #0007; display: flex; flex-direction: column; min-height: 0; }
+nav > div { padding: 8px; display: grid; gap: 5px; }
+.units { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; overflow: auto; padding: 6px; margin: 0; list-style: none; align-content: start; }
+.units button { width: 100%; border-radius: 8px; padding: 2px 1px 4px; font-size: 11.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.units small { display: block; color: #a9c4ee; font-size: 10.5px; }
+.units button:hover { background: #2f6fd040; } .units button[aria-current=true] { background: #2f6fd0a0; }
+.unit { display: block; position: relative; aspect-ratio: 148 / 150; background: var(--stand) center bottom / contain no-repeat; }
+.unit img { position: absolute; left: 50%; bottom: 7%; width: 88%; transform: translateX(-50%); image-rendering: pixelated; }
+.bs { display: inline-block; width: 30px; height: 17px; margin-left: 5px; vertical-align: -4px; background: var(--button_mini_bs1) center / 100% 100%; }
+.shift { width: 67px; height: 38px; margin-left: 6px; background: var(--button_mini_bs1) center / 100% 100%; filter: grayscale(.8) brightness(.75); } .shift:hover { filter: none; } .shift[aria-pressed=true] { background-image: var(--button_mini_bs2); filter: none; }
+main { overflow: auto; padding: 10px 16px 14px; }
+.screen { max-width: 1280px; margin: auto; } .narrow { max-width: 780px; }
+.title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 48px; border-bottom: 2px solid #3aa9b8; padding: 3px 16px; background: var(--pagetitlebg) left / auto 100% no-repeat, linear-gradient(90deg, #0a2a2a, #0000); }
+.title > span { flex: 1; } .title b { font-size: 17px; display: block; } .title i { color: #e0b7f0; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.top { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; padding: 8px 4px 4px; }
+.big .unit { aspect-ratio: 190 / 215; } .big .unit img { width: 100%; bottom: 13%; } .big { text-align: center; width: 100%; align-self: start; } .big:hover { filter: brightness(1.2); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 6px 0 2px; } .stats div { display: flex; justify-content: space-between; border-bottom: 1px solid #35558a; padding: 1px 2px; } .stats i { font-weight: 600; } .stats b { font-size: 16px; }
+.note { color: #b9d0f3; font-size: 11.5px; } .tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
+.types { display: grid; grid-template-columns: repeat(13, minmax(0, 36px)); gap: 4px; margin-top: 8px; } .types span { aspect-ratio: 1; background-size: 100%; } .types .no { opacity: .16; }
+.fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; } .fields label { font-size: 11.5px; color: #b9d0f3; }
+.power { margin-top: 10px; padding: 12px 14px; background: #04194b90; border: 1px solid #35558a; border-radius: 8px; }
+.power h3 { font-size: 13px; margin: 0 0 6px; color: #b9d0f3; font-weight: 600; } .power > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; margin-bottom: 14px; }
+.power span { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; } .power i { flex: none; width: 32px; height: 32px; background: center / 32px no-repeat; }
+.power .bad { background-image: url(art/image/ui/unit/badstatus_icon_40.png); background-size: auto 32px; }
+.power .zero { opacity: .38; } .power .minus { color: #ff9a90; }
+.power table { border-collapse: collapse; width: 100%; text-align: right; } .power th { font-size: 12.5px; font-weight: 500; color: #b9d0f3; padding: 2px 0; } .power tr > :first-child { text-align: left; } .power tr:first-child > :first-child { font-size: 13px; font-weight: 600; } .power td { font-weight: 700; font-size: 13px; padding: 2px 0; } .power tr + tr > * { border-top: 1px solid #35558a80; } .power td.zero { font-weight: 400; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(236px, 24%), 1fr)); gap: 11px 8px; margin: 0; padding: 10px 0 0; list-style: none; }
+main .slots { grid-template-columns: 1fr 1fr; } /* two columns, like the game's unit screen */
+.slot { display: grid; grid-template: 20px 1fr / 27.5% 1fr; column-gap: 2.5%; width: 100%; height: 98px; padding: 11px 4% 9px 3.3%; text-align: left; position: relative; background: var(--button_item1) center / 100% 100%; }
+.slot:hover { filter: brightness(1.3); }
+.slot img { grid-row: 1 / 3; width: 88%; height: 66px; object-fit: contain; place-self: center; } .slot .none { grid-row: 1 / 3; place-self: center; font-size: 12px; color: #a9c4ee; }
+.slot b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; padding-right: 22px; }
+.slot p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.25; max-height: 3.75em; overflow: hidden; color: #cfe0fb; } .slot em { font-style: normal; color: #4dff5e; margin-right: 3px; }
+.slot .kind { position: absolute; right: 11px; top: 8px; width: 20px; height: 20px; background-size: 100%; }
+mark { background: #8a5b00; color: #fff; border-radius: 3px; padding: 0 4px; } .warn { background: #6b1515; border: 1px solid #ff9a90; border-radius: 6px; padding: 5px 12px; margin: 4px 0; }
+.label { position: absolute; left: 0; top: -8px; background: #000; border: 1px solid #b9c2d0; border-radius: 5px; padding: 0 7px; font-size: 11px; font-weight: 600; z-index: 1; }
+dialog { width: min(1000px, 96vw); height: 92dvh; padding: 0; border: 2px solid var(--edge); border-radius: 10px; color: #fff; background: #020a2c url(art/image/ui/common/common_bg.png) center / cover; } dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { background: #000b; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; align-items: center; background: #0008; } .bar input { flex: 3 1 200px; } .bar label { white-space: nowrap; } input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; accent-color: #3f8cff; } .bar select { flex: 1 1 120px; } .bar b { flex: 1 0 100%; font-size: 18px; }
+#found { flex: 1; overflow: auto; padding: 8px 14px; margin: 0; } #found.units { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #found.units button { font-size: 12.5px; }
+.pick { cursor: default; display: block; } .ticket { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; gap: 12px; align-items: center; border: 1px solid #35558a; border-radius: 6px; background: #04194bc0; padding: 8px 12px; } .ticket img { width: 56px; } .ticket summary, .ticket small { color: #b9d0f3; font-size: 13px; } .ticket ul { margin: 4px 0; padding-left: 18px; font-size: 13px; } .tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+#tools { display: contents; } footer { grid-column: 1 / 3; padding: 4px 14px; background: #000b; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #status { flex: 1 1 260px; } #status.bad { color: #ff9a90; }
+dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; } .small form { overflow: auto; padding: 14px 16px; display: grid; gap: 10px; } .small h2 { font-size: 17px; margin: 0; } .small p { margin: 0; color: #b9d0f3; } .small canvas { width: min(300px, 100%); justify-self: center; image-rendering: pixelated; border-radius: 6px; } .row { display: flex; gap: 6px; align-items: center; } .row > :first-child { flex: 1; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { body { grid-template: auto auto 1fr auto / 100%; } header, footer { grid-column: 1; } nav { border: 0; } nav > div { grid-template-columns: repeat(3, 1fr); } nav select, nav input { grid-column: 1 / -1; } nav .btn { font-size: 12.5px; padding: 0; border-width: 8px; } nav .units { display: flex; } nav .units li { flex: 0 0 84px; } .top { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; } .stats { gap: 0 8px; } footer { padding: 6px; } footer .btn { border-width: 9px; padding: 0; font-size: 12.5px; } footer { gap: 4px; } #status:empty { display: none; } main { padding: 10px; } }
+@media (max-height: 800px) { .slot { height: 84px; padding-top: 9px; padding-bottom: 6px; } .slot img { height: 56px; } .slot p { margin-top: 1px; } }
+@media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-topup">Lapis &amp; tickets</button><button class="tab" id="play" hidden style="margin-left: auto">Game</button></header>
+<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="preset" class="btn">Copy a preset</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
+<main id="main"></main>
+<footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="save" class="btn">Save</button></footer>
+<dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Show JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
+<dialog id="sharing" class="small" aria-labelledby="sharewhat"><form method="dialog"><h2 id="sharewhat"></h2><p id="sharetext"></p><canvas id="qr" role="img" aria-label="QR code of this build"></canvas>
+<label id="linkbox">Link <input id="link" autocomplete="off"></label><label>Add a copy to</label><div class="row"><select id="to" aria-label="Add a copy to"></select><button id="send" type="button" class="btn">Add</button></div><p id="told" role="status"></p><button class="btn">Close</button></form></dialog>
+<script>
+const $ = id => document.getElementById(id), STATS = ['HP', 'MP', 'ATK', 'DEF', 'MAG', 'SPR']
+const SLOT = [['R. Hand', '1'], ['L. Hand', '12'], ['Head', '3'], ['Body', '4'], ['Acc 1', '5'], ['Acc 2', '5']]
+const TYPE = { 1: ['Dagger', 'ssword'], 2: ['Sword', 'msword'], 3: ['Great sword', 'lsword'], 4: ['Katana', 'jsword'], 5: ['Staff', 'wand'], 6: ['Rod', 'rod'], 7: ['Bow', 'bow'], 8: ['Axe', 'axe'], 9: ['Hammer', 'hammer'], 10: ['Spear', 'spear'], 11: ['Instrument', 'instrument'], 12: ['Whip', 'whip'], 13: ['Throwing', 'throw'], 14: ['Gun', 'gun'], 15: ['Mace', 'mace'], 16: ['Fists', 'knucle'], 30: ['Light shield', 'lshield'], 31: ['Heavy shield', 'hshield'], 40: ['Hat', 'cap'], 41: ['Helm', 'helmet'], 50: ['Clothes', 'clothes'], 51: ['Light armor', 'larmor'], 52: ['Heavy armor', 'harmor'], 53: ['Robe', 'robe'], 60: ['Accessory', 'accessory'] }
+let cat, forms, friends, at = 0, bs = false, part = 'Equipment', shown, dirty = false, view = 'friends', asked = 0, wanted = {}, have = {}, who, known = [], gift
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k.includes('-') || k == 'role' ? e.setAttribute(k, v) : k == 'style' ? e.style.cssText = v : e[k] = v; e.append(...kids.filter(k => k || k === 0)); return e }
+const pic = name => el('img', { src: 'art/' + encodeURIComponent(name), alt: '', decoding: 'sync' }) // sync: no blank moment when a screen is drawn again
+const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'bad' : '' }
+async function call(path, body) { // to friends.py, with the key from signing in if there is one
+  let r; try { r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Key': localStorage.signin || '' }, body: body && JSON.stringify(body) }) } catch { throw new Error('the Mac cannot be reached. Is it on and running?') }
+  if (r.status == 403 && location.pathname != '/') { dirty = false; location.replace('/#friends' + location.hash.slice(1)); return new Promise(() => {}) }
+  const a = await r.json(); if (!r.ok || a.error) throw new Error(a.error || 'error ' + r.status); return a
+}
+const changed = () => { dirty = true; $('save').disabled = false; say('Not saved yet') }
+const rank = u => ['', 'NV', 'NV+'][u.nv] || u.rarity + '★'
+const form = (u, nv, shift) => u.nv ? forms[[u.group, nv, shift]] : undefined // the id of another form of the same unit, if it has one
+const stand = (u, size) => `--stand: var(--unit_charastand_rare${['', 'nv', 'nvplus'][u.nv] || u.rarity}_${size})`
+const sprite = (id, size) => { const u = cat.units[id]; return u ? el('span', { className: 'unit', style: stand(u, size) }, pic(`unit_ills_${id}.png`)) : el('span', { className: 'unit', style: `--stand: var(--unit_charastand_common_${size})` }) }
+const typeIcon = (t, cls) => el('span', { className: cls, title: TYPE[t][0], style: `background-image: var(--equip_category_${TYPE[t][1]})` })
+const statText = s => STATS.flatMap((n, i) => s[i] ? [n, el('em', {}, (s[i] > 0 ? '+' : '') + s[i]), ' '] : [])
+
+function slot(x, label) { // one of the game's item boxes; x is gear or an ability, or nothing
+  const b = el('button', { className: 'slot' }, label && el('span', { className: 'label' }, label), ...(x ? [pic(x.icon), el('b', {}, x.name), el('p', {}, ...(x.stats ? statText(x.stats) : []), x.text || ''), x.type && typeIcon(x.type, 'kind')] : [el('span', { className: 'none' }, 'Empty')]))
+  if (x?.tags?.length) b.querySelector('p').prepend(el('mark', {}, x.tags.join(', ')), ' ')
+  if (x) b.title = x.name + (x.text ? '\n' + x.text : ''); return b
+}
+
+// The selection screen: a searchable grid. Only what is on screen is built, since some lists are thousands long.
+let draw_more, chosen
+const more = new IntersectionObserver(e => e.some(x => x.isIntersecting) && draw_more?.(), { rootMargin: '600px' })
+function pick(title, all, make, filters, sorts, empty, done) {
+  $('what').textContent = title; $('q').value = ''; chosen = done; $('none').hidden = !empty
+  const options = (id, list) => { $(id).hidden = !list; $(id).replaceChildren(...(list || []).map(([name], i) => el('option', { value: i }, name))) }
+  $('plusbox').hidden = make != unitBox; $('jpbox').hidden = !all.some(([, x]) => x.jp)
+  options('kind', filters); options('sort', sorts)
+  const show = () => {
+    const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), keep = filters && filters[$('kind').value][1] || (() => true), by = sorts?.[$('sort').value][1]
+    const list = all.filter(([id, x]) => keep(x) && ($('jp').checked || !x.jp) && words.every(w => `${x.name} ${(x.tags || []).join(' ')} ${x.text || ''} ${id}`.toLowerCase().includes(w))); if (by) list.sort((a, b) => by(b[1]) - by(a[1]))
+    let n = 0; $('found').replaceChildren(list.length ? '' : el('li', {}, 'Nothing found')); $('found').scrollTop = 0
+    draw_more = () => { more.disconnect(); $('found').append(...list.slice(n, n += 60).map(([id, x]) => { const b = make(x, id); b.onclick = () => finish(id); return el('li', {}, b) })); if (n < list.length) more.observe($('found').lastChild) }
+    draw_more()
+  }
+  $('q').oninput = $('kind').onchange = $('sort').onchange = $('plus').onchange = $('jp').onchange = show; $('found').className = make == unitBox || make == presetBox ? 'units' : 'slots'; show(); $('picker').showModal(); $('q').focus()
+}
+const finish = id => { $('picker').close(); chosen(id); changed(); draw() }
+$('none').onclick = () => finish(''); $('close').onclick = () => $('picker').close()
+const unitBox = (u, id) => {
+  const s = cat.units[form(u, u.nv, true)], says = s && 'Brave Shift' + (s.name == u.name ? '' : ': ' + s.name)
+  return el('button', {}, sprite(id, 'small'), u.name, el('small', {}, rank(u), s && el('span', { className: 'bs', role: 'img', 'aria-label': says, title: says })))
+}
+
+const presetBox = f => el('button', {}, sprite(f.unit.master_id, 'small'), f.name, el('small', {}, f.text))
+
+function pickUnit() {
+  // One entry for each unit: its Brave Shift form is a switch on the unit screen, and NV+ stands in for NV where there is one.
+  const once = u => !u.shift && (!u.nv || u.nv == ($('plus').checked && form(u, 2, false) ? 2 : 1))
+  pick('Select Units', Object.entries(cat.units).reverse().sort((a, b) => b[1].order - a[1].order), unitBox, [['All ranks', once], ['Neo Vision', u => u.nv && once(u)], ...[7, 6, 5, 4, 3, 2, 1].map(r => [r + '★', u => !u.nv && !u.shift && u.rarity == r])], [['Newest', u => u.order], ['Oldest', u => -(u.order || 1e9)], ['Highest rank', u => u.level], ['HP', u => u.stats[0][1]], ['ATK', u => u.stats[2][1]], ['MAG', u => u.stats[4][1]], ['DEF', u => u.stats[3][1]], ['SPR', u => u.stats[5][1]]], false, id => {
+    const u = friends[at].unit, x = cat.units[id]; Object.assign(u, { master_id: +id, level: x.level, lb_level: Math.max(1, x.lb) }); delete u.shift; bs = false
+    u.equipment = fitting(u) // gear the new unit cannot use is taken off
+  })
+}
+// The form on screen, with its own gear and abilities; the rest is shared by both forms. A Brave Shift form with nothing on starts with the normal form's gear.
+function shifted(u) {
+  const id = form(cat.units[u.master_id] || {}, cat.units[u.master_id]?.nv, true); if (!id) return
+  if (!u.shift) u.shift = { equipment: fitting({ ...u, master_id: +id }), abilities: [...u.abilities] }
+  return { ...u, master_id: +id, ...u.shift }
+}
+const current = () => { const u = friends[at].unit; return bs && shifted(u) || u }
+const fitting = u => u.equipment.map(g => cat.gear[g] && canUse(u, cat.gear[g]) ? g : 0)
+const worn = new WeakMap() // what NV and NV+ wore, so that switching back and forth loses nothing
+function change(nv) {
+  const u = friends[at].unit, old = cat.units[u.master_id], id = form(old, nv, false), x = cat.units[id], kept = worn.get(u) || {}, top = (n, was, max) => n >= was ? max : Math.min(n, max)
+  kept[u.master_id] = [u.equipment, u.shift]; worn.set(u, kept)
+  Object.assign(u, { master_id: +id, level: top(u.level, old.level, x.level), lb_level: Math.max(1, top(u.lb_level, old.lb, x.lb)) })
+  const [before, shift] = kept[id] || [u.equipment, u.shift]; u.equipment = before; u.equipment = fitting(u)
+  if (shift) { u.shift = { ...shift }; const s = shifted(u); if (s) u.shift.equipment = fitting(s); else delete u.shift }
+  bs = bs && !!form(x, nv, true)
+  const off = before.filter((g, i) => g && !u.equipment[i]).map(g => cat.gear[g].name); draw(); changed(); if (off.length) say(`Not saved yet. ${x.name} cannot wear ${off.join(', ')}`)
+}
+// Which gear to offer. Whether two weapons go together is decided by friends.py, with the game's own rules.
+const canUse = (u, g) => (!g.only || g.only.includes(String(u.master_id))) && [cat.units[u.master_id], ...u.equipment.map(i => cat.gear[i]), ...u.abilities.map(i => cat.abilities[i])].some(x => x && (x.types || x.adds).includes(g.type))
+async function checkUnit() {
+  const u = current(), box = $('warn'), mine = ++asked; if (!box || !(u.level > 0)) return
+  let r = {}; try { r = await call('unit', u) } catch {}
+  if (mine != asked || !box.isConnected) return // a later change is being checked
+  box.textContent = r.problem || r.error || ''; box.hidden = !box.textContent; if (r.totals) drawPower(shown = r.totals)
+}
+function drawPower(t) {
+  $('stats').replaceChildren(...STATS.map((n, i) => el('div', {}, el('i', {}, n), el('b', {}, t.stats[i]))))
+  const look = n => n < 0 ? 'minus' : n ? '' : 'zero', sign = (name, n, cls, style) => el('span', { className: look(n), title: `${name} ${n}%`, role: 'img', 'aria-label': `${name} ${n}%` }, el('i', { className: cls, style }), n + '%')
+  $('power').replaceChildren(
+    el('h3', {}, 'Element resistance'), el('div', {}, ...cat.elements.map((e, i) => sign(e, t.elements[i], '', `background-image: var(--sort_btn_att${i + 1}_2)`))),
+    el('h3', {}, 'Ailment resistance'), el('div', {}, ...cat.ailments.map((a, i) => sign(a, t.ailments[i], 'bad', `background-position: ${-32 * (i < 8 ? i : i + 1)}px 0`))), // the ninth picture on the sheet is not in this list
+    el('table', {}, el('tr', {}, ...['Killers', 'Physical', 'Magical'].map(x => el('th', { scope: 'col' }, x))), ...cat.races.map((x, i) => el('tr', {}, el('th', { scope: 'row' }, x), ...['physical', 'magical'].map(k => el('td', { className: look(t[k][i]) }, t[k][i] + '%'))))))
+}
+function pickGear(i) {
+  const u = current(), list = Object.entries(cat.gear).filter(([, g]) => SLOT[i][1].includes(g.kind) && canUse(u, g))
+  const kinds = [...new Set(list.map(([, g]) => g.type))].sort((a, b) => a - b)
+  pick('Equip ' + SLOT[i][0], list, x => slot(x), kinds.length < 2 ? null : [['All types'], ...kinds.map(t => [TYPE[t][0], g => g.type == t])], [2, 4, 0, 3, 5, 1].map(s => ['Order: ' + STATS[s], g => g.stats[s]]), true, id => u.equipment[i] = +id)
+}
+function drawList() {
+  const q = $('find').value.toLowerCase()
+  $('list').replaceChildren(...friends.flatMap((f, i) => {
+    const unit = cat.units[f.unit.master_id]?.name || 'No unit yet'; if (!(f.display_name + ' ' + unit).toLowerCase().includes(q)) return []
+    const b = el('button', { onclick: () => { if (at != i) shown = bs = undefined; at = i; draw() } }, sprite(f.unit.master_id, 'small'), f.display_name || 'No name', el('small', {}, unit)); b.setAttribute('aria-current', i == at); return [el('li', {}, b)]
+  }))
+}
+function number(label, value, min, max, set) {
+  const input = el('input', { type: 'number', value, min, max, required: true }); input.oninput = () => { set(input.valueAsNumber); changed(); checkUnit() }; return el('label', {}, `${label} (max ${max})`, input)
+}
+function drawFriend() {
+  $('tools').hidden = !friends.length; $('save').disabled = !dirty
+  if (!friends.length) return $('main').replaceChildren(el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Friends'), el('b', {}, 'This list is empty'))), el('p', {}, 'Add a friend, copy one of the presets and change it, or import a build. In the game they come before the presets.')))
+  const f = friends[at], u = f.unit, v = current(), x = cat.units[v.master_id], esper = cat.espers[u.esper], card = cat.cards[u.vision_card]
+  const name = el('input', { value: f.display_name, maxLength: 40, required: true }); name.oninput = () => { f.display_name = name.value; drawList(); changed() }
+  const big = el('button', { className: 'big', onclick: pickUnit }, sprite(v.master_id, 'large'), el('span', { className: 'btn' }, x ? 'Change unit' : 'Choose a unit'))
+  const box = (x, label, onclick) => Object.assign(slot(x, label), { onclick })
+  const parts = {
+    Equipment: () => SLOT.map(([label], i) => box(cat.gear[v.equipment[i]], label, () => pickGear(i))),
+    Ability: () => [0, 1, 2, 3].map(i => box(cat.abilities[v.abilities[i]], 'Ability ' + (i + 1), () => pick('Equip Ability ' + (i + 1), Object.entries(cat.abilities), a => slot(a), null, null, true, id => v.abilities[i] = +id))),
+    'Vision Card': () => [box(card, 'Vision Card', () => pick('Vision Card', Object.entries(cat.cards), c => slot(c), null, [['Order: newest', () => 0], ...[0, 2, 4, 3, 5].map(s => ['Order: ' + STATS[s], c => c.stats[s]])], true, id => u.vision_card = id))],
+    Esper: () => [box(esper, 'Esper', () => pick('Esper', Object.entries(cat.espers), e => slot(e), null, null, true, id => u.esper = +id))],
+  }
+  const toggle = (label, on, there, onclick, art) => there && el('button', { className: art || 'tab', 'aria-pressed': on, title: label, 'aria-label': label, onclick }, art ? '' : label)
+  const base = x?.shift && cat.units[form(x, x.nv, false)]
+  $('main').replaceChildren(el('form', { className: 'screen', onsubmit: e => e.preventDefault() },
+    el('div', { className: 'title' }, el('span', {}, el('i', {}, x ? rank(x) + (base ? ', Brave Shift' + (base.name == x.name ? '' : ' of ' + base.name) : '') : 'New friend'), el('b', {}, x?.name || 'No unit yet')),
+      ...(x?.nv ? [toggle('NV+', x.nv == 2, form(x, 3 - x.nv, false), () => change(3 - x.nv)), toggle('Brave Shift', x.shift, form(x, x.nv, !x.shift), () => { const u = friends[at].unit; if (u.shift && ![...u.shift.equipment, ...u.shift.abilities].some(Boolean)) delete u.shift; bs = !bs; draw() }, 'shift')].filter(Boolean) : [])),
+    el('div', { className: 'body' }, el('div', {}, el('div', { className: 'top' }, big, el('div', {},
+      el('div', { className: 'fields' }, el('label', { style: 'grid-column: 1 / -1' }, 'Friend name', name), ...(x ? [number('Level', u.level, 1, x.level, v => u.level = v), number('Limit burst', u.lb_level, 1, Math.max(1, x.lb), v => u.lb_level = v), number('Rank', f.rank, 1, 200, v => f.rank = v)] : [])),
+      ...(x ? [el('div', { className: 'stats', id: 'stats' }), el('div', { className: 'note' }, 'With abilities and EX awakening, before battle. A friend\'s esper adds nothing.'), el('div', { className: 'types' }, ...Object.keys(TYPE).map(t => typeIcon(t, x.types.includes(t) ? '' : 'no')))] : []))),
+    ...(x ? [el('div', { className: 'warn', id: 'warn', role: 'alert', hidden: true }), el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Unit' }, ...Object.keys(parts).map(p => el('button', { className: 'tab', role: 'tab', 'aria-selected': p == part, onclick: () => { part = p; draw() } }, p))), el('div', { className: 'slots' }, ...parts[part]())] : [])), x && el('div', { className: 'power', id: 'power' }))))
+  $('main').querySelectorAll('button').forEach(b => b.type = 'button'); if (x) { if (shown) drawPower(shown); checkUnit() } // the last numbers stay until the new ones are here
+}
+
+function amount(key, label, max) {
+  const input = el('input', { type: 'number', min: 0, max, value: wanted[key] || '', placeholder: '0', 'aria-label': 'How many: ' + label }); input.oninput = () => { if (input.valueAsNumber > 0) wanted[key] = input.valueAsNumber; else delete wanted[key]; counted() }; return input
+}
+const owns = key => have ? `${gift == cat.me ? 'You have' : gift + ' has'} ${(have[key] || 0).toLocaleString()}` : '' // only the owner sees what others have
+const counted = () => { const n = Object.keys(wanted).length; $('save').disabled = !n; say(n ? `${n} to send` : '') }
+function drawTopup() {
+  const lapis = amount('50:0', 'Lapis', 999999), q = el('input', { type: 'search', placeholder: 'Search by ticket or banner name', 'aria-label': 'Search by ticket or banner name' }), list = el('div', { className: 'tickets' })
+  const coins = el('select', { 'aria-label': 'Show' }, el('option', { value: '' }, 'Summon tickets'), el('option', { value: 1 }, 'Raid and event coins'))
+  const show = () => list.replaceChildren(...Object.entries(cat.tickets).filter(([, t]) => t.coin == !!coins.value && (t.name + ' ' + t.banners.join(' ')).toLowerCase().includes(q.value.toLowerCase())).sort((a, b) => b[1].banners.length - a[1].banners.length).map(([key, t]) => el('div', { className: 'ticket' }, pic(t.icon), el('div', {}, el('b', {}, t.name), el('br'), el('small', {}, owns(key)), el('details', { open: t.banners.length == 1 }, el('summary', {}, t.banners.length == 1 ? 'Used by 1 banner' : `Shared by ${t.banners.length} banners`), el('ul', {}, ...t.banners.map(b => el('li', {}, b))))), amount(key, t.name, t.coin ? 9999 : 999))))
+  q.oninput = coins.onchange = show; show()
+  const to = el('select', { 'aria-label': 'Send to' }, ...cat.players.map(n => el('option', { value: n }, 'Send to ' + (n == cat.me ? `me (${n})` : n)))); to.value = gift; to.onchange = async () => { gift = to.value; await refresh(); draw() }
+  $('main').replaceChildren(el('div', { className: 'screen narrow' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Top-up'), el('b', {}, 'Lapis & tickets'))), el('div', { className: 'bar' }, to),
+    el('div', { className: 'ticket', style: 'margin: 12px 0' }, el('span', { style: 'width: 48px; height: 48px; background: var(--icon_dia) center / contain no-repeat' }), el('div', {}, el('b', {}, 'Lapis'), el('br'), el('small', {}, owns('50:0')), ' ', ...[1000, 5000, 50000].map(n => el('button', { className: 'btn', onclick: () => { lapis.value = Math.min(999999, (+lapis.value || 0) + n); lapis.oninput() } }, '+' + n.toLocaleString()))), lapis),
+    el('div', { className: 'bar' }, q, coins), list)); counted()
+}
+async function refresh() { try { const r = await call('owned', { who: gift }); have = r.have; return r.waiting } catch { have = null; return 0 } }
+function draw() {
+  for (const v of ['friends', 'topup']) $('t-' + v).setAttribute('aria-selected', v == view)
+  const f = view == 'friends'; $('side').hidden = !f; $('main').style.gridColumn = f ? '' : '1 / -1'; $('tools').hidden = !f; $('save').textContent = f ? 'Save' : 'Send to in-game mail'; $('save').disabled = f && !dirty
+  if (f) { drawList(); drawFriend() } else drawTopup()
+}
+$('t-friends').onclick = () => { view = 'friends'; draw(); say(dirty ? 'Not saved yet' : '') }
+$('t-topup').onclick = async () => { const n = await refresh(); view = 'topup'; draw(); if (n && !Object.keys(wanted).length) say(`A top-up is waiting for ${gift}. In the game, open the mail from the home screen.`) }
+function insert(f) { let id = 910000001; while (friends.some(x => x.friend_id == id)) id++; f.friend_id = id; friends.unshift(f); at = 0; shown = bs = undefined; $('find').value = ''; draw(); changed(); $('list').scrollTop = 0; $('main').querySelector('input').select() }
+$('add').onclick = () => insert({ display_name: 'My friend', rank: 200, unit: { master_id: 0, level: 1, lb_level: 1, esper: 0, esper_rarity: 3, esper_level: 60, vision_card: '', equipment: [0, 0, 0, 0, 0, 0], abilities: [0, 0, 0, 0] } })
+$('preset').onclick = () => pick('Copy a preset', cat.presets.map((f, i) => [i, { ...f, name: f.display_name, text: cat.units[f.unit.master_id].name }]), presetBox, null, null, false, i => insert(structuredClone(cat.presets[i])))
+$('copy').onclick = () => insert(structuredClone(friends[at]))
+$('top').onclick = () => { friends.unshift(friends.splice(at, 1)[0]); at = 0; draw(); changed() }
+$('remove').onclick = () => { if (!confirm(`Remove ${friends[at].display_name}?`)) return; friends.splice(at, 1); at = Math.max(0, Math.min(at, friends.length - 1)); shown = bs = undefined; draw(); changed() }
+$('save').onclick = async () => {
+  if ([...$('main').querySelectorAll('input')].some(i => !i.reportValidity())) return
+  const f = view == 'friends'; $('save').disabled = document.body.inert = true
+  try {
+    if (f) { take((await call('save', { who, friends, known })).friends); draw(); say('Saved. In the game, open the companion screen to see it.') }
+    else { await call('give', { who: gift, items: wanted }); wanted = {}; drawTopup(); say(`Sent to ${gift}. In the game, open the mail from the home screen and claim it.`) }
+  } catch (e) { say((f ? 'Not saved: ' : 'Not sent: ') + e.message, true); $('save').disabled = false }
+  document.body.inert = false
+}
+const take = list => { friends = list; known = list.map(f => f.friend_id); dirty = false; at = Math.max(0, Math.min(at, list.length - 1)) }
+const listName = n => n == '*' ? "Everyone's friends" : n == cat.me ? 'My friends' : `${n}'s friends`
+async function open(list) { take((await call('list', { who: list })).friends); who = $('whose').value = list; shown = bs = undefined; draw() }
+$('whose').onchange = async () => {
+  const to = $('whose').value; $('whose').value = who; if (dirty && !confirm('Leave this list without saving your changes?')) return
+  try { at = 0; await open(to); say(to == '*' ? 'All players see these friends.' : '') } catch (e) { say(e.message, true) }
+}
+
+// A build as text: the numbers in a fixed order, then the name. The whole build is in the link, so it works on any Mac that runs this.
+const FIELDS = ['master_id', 'level', 'lb_level', 'esper', 'esper_rarity', 'esper_level', 'vision_card']
+const encode = f => { const u = f.unit, s = u.shift || { equipment: [], abilities: [] }, n = (l, k) => Array.from({ length: k }, (_, i) => l[i] || ''); return [1, f.rank, ...FIELDS.map(k => u[k] || ''), ...n(u.equipment, 6), ...n(u.abilities, 4), u.shift ? 1 : '', ...n(s.equipment, 6), ...n(s.abilities, 4), encodeURIComponent(f.display_name)].join('.') }
+function decode(text) { // from a link or its last part; throws if it is no build
+  const p = text.trim().replace(/^.*#b=/s, '').split('.'), n = p.slice(0, 30).map(Number), known = (list, all) => list.map(i => all[i] ? i : 0)
+  let name; try { name = decodeURIComponent(p.slice(30).join('.')).slice(0, 40) } catch {}
+  if (n[0] != 1 || n.some(Number.isNaN) || !cat.units[n[2]] || !name?.trim()) throw new Error('This is not a build, or part of it is missing.')
+  const u = { equipment: known(n.slice(9, 15), cat.gear), abilities: known(n.slice(15, 19), cat.abilities) }; FIELDS.forEach((k, i) => u[k] = n[2 + i])
+  u.vision_card = cat.cards[p[8]] ? p[8] : ''; if (n[19]) u.shift = { equipment: known(n.slice(20, 26), cat.gear), abilities: known(n.slice(26, 30), cat.abilities) }
+  return { display_name: name.trim(), rank: n[1], friend_id: 0, unit: u }
+}
+function sharing(title, text, friend, made) { // friend: what to add, or a function that finds out
+  $('sharewhat').textContent = title; $('sharetext').textContent = text; $('told').textContent = ''; $('qr').hidden = true; $('linkbox').hidden = false
+  $('to').replaceChildren(...['*', ...cat.players].map(n => el('option', { value: n }, listName(n)))); $('to').value = made ? '*' : cat.me; $('link').readOnly = !!made; $('link').value = made || ''
+  $('send').onclick = async () => {
+    const to = $('to').value; $('send').disabled = true
+    try {
+      const f = typeof friend == 'function' ? friend() : friend; await call('add', { who: to, friend: f }); $('told').textContent = `${f.display_name} is now in: ${listName(to)}.`
+      if (to == who) { if (dirty) { const mine = friends, was = known; const now = (await call('list', { who })).friends; friends = [...mine, ...now.filter(x => !was.includes(x.friend_id))]; known = now.map(x => x.friend_id); drawList() } else { take((await call('list', { who })).friends); draw() } }
+    } catch (e) { $('told').textContent = 'Not added: ' + e.message }
+    $('send').disabled = false
+  }
+  $('sharing').showModal()
+}
+$('share').onclick = async () => {
+  const f = structuredClone(friends[at]), u = cat.units[f.unit.master_id]; if (!u) return say('Choose a unit first', true)
+  const link = (/^(localhost|127\.)/.test(location.hostname) ? cat.home : location.origin) + '/friends/#b=' + encode(f)
+  sharing(`Share ${f.display_name || 'this friend'} (${u.name})`, 'Scan this with a phone camera on your Wi-Fi, or send the link.', f, link); $('link').onfocus = () => $('link').select()
+  try {
+    const { lines } = await call('code', { text: link }), n = lines[0].length, m = 4, c = $('qr'), d = c.getContext('2d'); c.width = c.height = (n + 2 * m) * 4; d.fillStyle = '#fff'; d.fillRect(0, 0, c.width, c.width); d.fillStyle = '#000'
+    lines.forEach((l, y) => [...l].forEach((x, i) => { if ('█▀'.includes(x)) d.fillRect((i + m) * 4, (2 * y + m) * 4, 4, 4); if ('█▄'.includes(x)) d.fillRect((i + m) * 4, (2 * y + 1 + m) * 4, 4, 4) })); c.hidden = false
+  } catch (e) { $('told').textContent = 'No QR code: ' + e.message }
+}
+const importing = () => { $('link').onfocus = null; sharing('Import a build', 'Paste the link of a build. A QR code opens here by itself when you scan it with the camera.', () => decode($('link').value)) }
+$('import').onclick = importing
+function scanned() { // opened from a QR code
+  if (!location.hash.startsWith('#b=')) return; const text = location.hash; say(''); history.replaceState(0, '', location.pathname)
+  try { const f = decode(text); sharing(`Add ${f.display_name}?`, cat.units[f.unit.master_id].name, f); $('linkbox').hidden = true } catch (e) { say(e.message, true) }
+}
+onhashchange = scanned; $('play').onclick = () => location.href = '/'
+$('find').oninput = drawList; onbeforeunload = e => { if (dirty) e.preventDefault() }
+
+async function cut(frames) { // the game keeps its buttons on big sheets: cut out each piece and name it for the styles above
+  const used = new Set(document.querySelector('style').textContent.match(/--\w+/g)), root = document.documentElement.style
+  await Promise.all(Object.entries(frames).map(async ([sheet, list]) => {
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('picture ' + sheet)); img.src = 'art/' + encodeURIComponent(sheet) }) // decode() would wait while the tab is in the background
+    for (const [name, [x, y, w, h]] of Object.entries(list)) if (used.has('--' + name) || /^(unit_charastand_\w+_(small|large)|equip_category_\w+|sort_btn_att\d_2|icon_dia)$/.test(name)) { const c = el('canvas', { width: w, height: h }); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h); root.setProperty('--' + name, `url(${c.toDataURL()})`) }
+  }))
+}
+(async () => {
+  cat = await call('data'); gift = cat.me; forms = {}; for (const [id, u] of Object.entries(cat.units)) if (u.nv) forms[[u.group, u.nv, u.shift]] = id
+  for (const u of Object.values(cat.units)) if (!u.shift) u.text = cat.units[form(u, u.nv, true)]?.name // so that searching for Weltall-2 finds Fei
+  $('play').hidden = location.pathname == '/'; $('whose').replaceChildren(...cat.lists.map(n => el('option', { value: n }, listName(n))))
+  await cut(cat.frames); await open(cat.me); say(''); scanned()
+})().catch(e => say('Could not load: ' + e.message, true))
+</script></html>

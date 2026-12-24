@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exvius - Players &amp; updates</title>
+<style>
+* { box-sizing: border-box; } :root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 760px; padding: 12px 14px 40px; font: 15px/1.4 "Helvetica Neue", system-ui, sans-serif; color: #fff; background: #020a2c; }
+header { display: flex; justify-content: space-between; align-items: center; } h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 16px; margin: 22px 0 4px; padding: 6px 12px; border-bottom: 2px solid #3aa9b8; background: linear-gradient(90deg, #0a3a42, #0000); }
+button, input { font: inherit; color: inherit; border-radius: 6px; border: 1px solid #4a78b8; padding: 6px 12px; min-height: 36px; } button { background: #17407e; cursor: pointer; } input { background: #03112f; width: 100%; }
+button.red { background: #6e1f2c; border-color: #b8505e; } button:disabled { opacity: .45; cursor: default; } :focus-visible { outline: 3px solid #ffd95a; }
+#list { list-style: none; margin: 0; padding: 0; } #list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #1d3a6b; } #list div { flex: 1 1 200px; } small { color: #a9c4ee; display: block; }
+i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #56688a; margin-right: 7px; } i.playing { background: #58d68d; } i.paused { background: #f0c24b; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 9px 12px; } .row p { flex: 1 1 260px; margin: 0; } progress { width: 100%; } #problem { color: #ffb0a8; padding: 0 12px; } #problem:empty { display: none; } [hidden] { display: none !important; }
+dialog { background: #04194b; color: inherit; border: 1px solid #4a78b8; border-radius: 10px; width: min(92vw, 340px); } dialog::backdrop { background: #000a; } dialog label { display: block; margin: 10px 0; } dialog p { margin: 0 0 10px; } menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; margin: 14px 0 0; }
+</style>
+<header><h1>Players &amp; updates</h1><button id="back">Back</button></header>
+<p id="problem" role="alert"></p>
+<h2>Players</h2><ul id="list"></ul><div class="row"><button id="add">Add a player</button></div>
+<h2>Exvius Offline</h2>
+<div class="row"><p id="status" role="status">Loading...</p><button id="check">Check for updates</button><button id="prepare" hidden></button><button id="install" hidden>Install</button></div><div class="row" id="bar" hidden><progress id="progress"></progress></div>
+<dialog id="ask"><form method="dialog"><p id="what"></p><label id="l1">Username<input id="name" maxlength="20" autocapitalize="off" autocomplete="off"></label><label id="l2">PIN, 4 to 8 digits<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label><menu><button value="" formnovalidate>Cancel</button><button value="ok" id="ok">OK</button></menu></form></dialog>
+<script>
+const $ = id => document.getElementById(id), size = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.ceil(n / 1e6) + ' MB'
+let found, now, busy = false
+async function send(asked) {
+  const quiet = asked.do == 'show'; if (!quiet) { busy = true; $('problem').textContent = ''; draw() }
+  try {
+    const r = await fetch('/admin', { method: 'POST', headers: { 'X-Key': localStorage.signin || '' }, body: JSON.stringify(asked) }), a = await r.json()
+    if (r.status == 403) { location.href = '/'; return }
+    if (!r.ok) throw new Error(a.error)
+    if (a.found) found = a.found; now = a; if (quiet && $('problem').dataset.net) { $('problem').textContent = ''; delete $('problem').dataset.net }
+  } catch (e) { const net = e instanceof TypeError; $('problem').textContent = net ? 'Cannot reach the Mac.' : e.message; if (net) $('problem').dataset.net = 1 }
+  if (!quiet) busy = false; draw()
+}
+function ask(what, ok, fields, red) { // -> {name, pin} or nothing
+  const d = $('ask'); $('what').textContent = what; $('ok').textContent = ok; $('ok').className = red ? 'red' : ''; $('l1').hidden = !fields.includes('name'); $('l2').hidden = !fields.includes('pin')
+  for (const f of ['name', 'pin']) { $(f).value = ''; $(f).required = fields.includes(f) } d.returnValue = ''; d.showModal()
+  return new Promise(done => d.onclose = () => done(d.returnValue == 'ok' ? { name: $('name').value, pin: $('pin').value } : null))
+}
+const button = (text, act, red) => { const b = document.createElement('button'); b.textContent = text; b.onclick = act; b.disabled = busy; if (red) b.className = 'red'; return b }
+function when(t) { return t ? 'last saved ' + new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'never played' }
+let drawn
+function draw() {
+  if (!now) return
+  const shown = JSON.stringify([now.players, busy]); if (shown != drawn) { drawn = shown; const at = document.activeElement?.dataset?.id
+    $('list').replaceChildren(...now.players.map(p => {
+      const li = document.createElement('li'), d = document.createElement('div'), dot = document.createElement('i'), s = document.createElement('small'); dot.className = p.state
+      s.textContent = p.state == 'closed' ? when(p.last) : `${p.state}, ${(p.memory / 1024).toFixed(1)} GB memory, ${p.cpu}% of a core`; d.append(dot, p.name + (p.owner ? ' (owner)' : ''), s); li.append(d)
+      if (p.state != 'closed') li.append(button('Stop', () => send({ do: 'stop', name: p.name })))
+      li.append(button('New PIN', async () => { const a = await ask(`New PIN for ${p.name}. This signs ${p.owner ? 'you' : 'them'} out everywhere.`, 'Set PIN', ['pin']); if (a) send({ do: 'pin', name: p.name, pin: a.pin }) }))
+      if (!p.owner) li.append(button('Delete', async () => { if (await ask(`Delete ${p.name}? The save moves to the backups folder on the Mac.`, 'Delete', [], true)) send({ do: 'delete', name: p.name }) }, true))
+      li.querySelectorAll('button').forEach(b => b.dataset.id = p.name + '/' + b.textContent); return li
+    })); if (at) [...$('list').querySelectorAll('button')].find(b => b.dataset.id == at)?.focus() }
+  const j = now.job, r = now.ready, f = found, news = f && (f.packs || f.app); let t = `Version ${now.version}, content ${now.revision}. `
+  if (j.running) t = j.text + (j.total ? `: ${size(j.done)} of ${size(j.total)}` : '...')
+  else if (now.cut) t = 'An installation was cut off. Install again to finish it.'
+  else if (r) t += `Version ${r.version}, content ${r.revision} is ready: it started on a copy of your save.` + (r.works.mail ? '' : ' Top-ups did not arrive in the test.') + (r.works.editor ? '' : ' The friend editor cannot read the new data yet.') + (r.places.startsWith('not found') ? ' Some additions are switched off in it: ' + r.places.slice(11) + '.' : '')
+  else if (news) t += `Available: version ${f.version}, content ${f.revision}.`
+  else if (f) t += 'Up to date.'
+  $('status').textContent = t; $('bar').hidden = !j.running; if (j.total) { $('progress').max = j.total; $('progress').value = j.done } else $('progress').removeAttribute('value')
+  if (j.error) $('problem').textContent = j.error
+  $('check').hidden = j.running || now.cut || r || news; $('prepare').hidden = j.running || now.cut || r || !news; $('install').hidden = j.running || !(r || now.cut); if (news) $('prepare').textContent = `Download and test (${size(f.size)})`
+  $('add').disabled = busy || now.players.length >= now.most; for (const b of ['check', 'prepare', 'install']) $(b).disabled = busy
+}
+$('back').onclick = () => location.href = '/'; $('check').onclick = () => send({ do: 'check' }); $('prepare').onclick = () => send({ do: 'prepare' })
+$('add').onclick = async () => { const a = await ask('Add a player', 'Add', ['name', 'pin']); if (a) send({ do: 'add', ...a }) }
+$('install').onclick = async () => { const n = now.players.filter(p => p.state != 'closed').length; if (await ask(`Install the update? ${n ? `This closes ${n} running game${n > 1 ? 's' : ''}. ` : ''}All saves are backed up first.`, 'Install', [])) { found = null; send({ do: 'install' }) } }
+send({ do: 'show' }); setInterval(() => { if (!document.hidden && !busy) send({ do: 'show' }) }, 2000)
+</script>
+</html>

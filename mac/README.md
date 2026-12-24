@@ -1,0 +1,187 @@
+# Exvius on a Mac, played in the browser
+
+This is a fork of [Exvius Offline](https://github.com/Elvlin/exvius-offline); `mac/`, `dashboard/` and the notes in `docs/` are what it adds.
+All commands here are typed in the top folder, the one above `mac/`.
+
+| folder | what it is |
+|---|---|
+| `mac/` | the runner: loads the original game on macOS, streams it to browsers, handles sign-in, saves and updates |
+| `dashboard/` | the web pages for friends, mail (lapis and tickets), players and updates |
+| `source/`, `data/`, `release/`, `update/` | the original Exvius Offline project, unmodified. Nothing here runs it. This folder leaves them on GitHub to save space; `git sparse-checkout disable` gets them |
+| `docs/` | the goal and its milestones, and how the original project works |
+| `game/`, `client/` | the game itself (17 GB). Not ours, so git leaves it out: see below |
+
+The dashboard runs through `mac/`, so the two belong side by side.
+
+**The game.** `python3 get_data.py mac/installed.json` downloads it from the Exvius Offline project's releases, checks it and
+writes `game/` and `client/`. If you already have those two folders, put them here instead.
+Where these files come from and how we first got them: [docs/GAME_FILES.md](../docs/GAME_FILES.md).
+
+**Saves** are in `mac/data` and `mac/players`, and `mac/everyone-friends.json` has the shared friends. `.gitignore` keeps them,
+the game and everything that is built or downloaded out of git. `extract_cpk.py` unpacks the game's art archives.
+
+## Start
+
+Start the game:
+
+    mac/run.sh
+
+The first start unpacks the client's images and clones the game files into `data/`, which takes well under a minute and almost
+no disk space; `../game/` itself changes only when you install an update. Close the window or press Cmd-Q to quit. The game saves as you play.
+
+The server is built into the client (`com.exvius.local.NativeRules`), so nothing else has to run and nothing goes over the
+network. **Never point the Python server at the same save:** each would overwrite the other's progress.
+
+Your save is `data/exvius/state` and your settings are `data/prefs`. To back up, quit and copy both.
+
+## Play in a browser
+
+    mac/run.sh web
+
+shows an address and its QR code. Open it on a phone or computer on the same Wi-Fi and sign in. The game runs on this Mac
+without a window and without sound here; picture, sound, typing and the game's own pages are in the browser. Control-C stops everything.
+
+- **Players:** the first start asks you for a username and PIN for the save in `data/`, the one the window also uses, so only one
+  of the two can be open. That player is the owner. Others choose **I am new: make my save** on the sign-in page (up to 10
+  players); their saves are in `players/NAME/data`.
+- **PIN:** 4 to 8 digits. After 5 wrong ones there is a wait that doubles each time. `run.sh web pin NAME` sets a new PIN and
+  signs that player out everywhere. A browser stays signed in until **Sign out**.
+- **Starting and stopping:** **Play** starts that player's game. It pauses as soon as nobody is connected and closes
+  after 10 minutes. That is like closing the window: a battle in progress continues only as far as the game itself allows.
+- **Starting by itself:** `mac/run.sh autostart`, once; it also does the first setup. macOS then keeps the address, also after a restart
+  (someone must be signed in to the Mac), and starts this when a page is opened. Two minutes after the last game has closed it ends too, so nothing runs while
+  nobody plays; after a wrong PIN that takes an hour. `mac/run.sh autostart off` turns it off. Messages are in `mac/autostart.log`.
+- **Sound** starts at the first tap. An iPhone in silent mode stays silent.
+- Everything goes through port 8940. `/user/NAME` opens that player's game directly, after signing in as them; the games themselves
+  listen only inside the Mac.
+- One device at a time per player; the last one to press Play takes over.
+- The Mac stays awake while someone plays, but not with its lid closed. It must be awake for the page to open.
+- Nothing is encrypted unless you put HTTPS in front (below), so use this only on a network you trust. Do not open it to the internet.
+
+### Your own address with HTTPS
+
+Any proxy that keeps the Host header works, as Caddy does. In the Caddyfile, inside the block of the domain:
+
+    @ffbe host ffbe.example.com
+    handle @ffbe {
+        reverse_proxy MAC-NAME:8940
+    }
+
+then reload Caddy. If the name points to the Mac's Tailscale address, only your Tailscale devices can open it.
+
+## Players and updates
+
+The owner's sign-in page has **Players & updates** (`/admin`). It shows who plays, how much memory each game takes and when each
+save last changed. From there you can stop a game, set a new PIN, and add or delete a player. A deleted player's folder moves to
+`../backups`; to bring one back, move it to `players/NAME` and make an empty file `data/.ready` in it.
+
+**Check for updates** asks the Exvius Offline project for its newest version. **Download and test** gets what is new, checks it,
+and starts it on a copy of your save; the running games are not touched. **Install** then backs up all saves to `../backups`,
+closes the games and switches, which takes a few seconds. If it is cut off, `run.sh web` finishes it at the next start.
+
+- New content (units, events, banners) needs nothing changed here.
+- A new game file has its code in other places. `fix_registers.py` and `places.py` find them again and the loader is rebuilt.
+  A place that cannot be found only switches off what needs it (top-ups, or changing friends while the game runs); the page says so.
+- The replaced version stays in `../updates/previous` until the next update. Each backup has the saves as they were before:
+  `state` belongs in `data/exvius/`, everything else in `data/`. There is no button to go back.
+
+## A clean copy on another Mac
+
+For a fresh start without any saves. On the new Mac: install Apple's Command Line Tools (`xcode-select --install`) and turn on
+Remote Login (System Settings > General > Sharing). Then, from the folder that holds this one:
+
+    rsync -a --exclude /.git --exclude /upstream export/ NAME@NEW-MAC.local:Exvius/
+
+and in Terminal on the new Mac: `~/Exvius/mac/run.sh web`. It builds itself and asks for the owner's username and PIN. Do this
+once only: repeating it later would put this Mac's version of the game over updates installed there.
+
+## Move to another Mac, with the saves
+
+On the new Mac: install Apple's Command Line Tools (`xcode-select --install`), turn on System Settings > General > Sharing >
+Remote Login, and keep it from sleeping (System Settings > Energy). On this Mac, close the game, the browser host and the friend
+editor, then:
+
+    mac/move.sh NAME@NEW-MAC.local
+
+It copies the game and all saves to `~/Exvius` there (about 20 GB of space and a wired network are best). It can be repeated
+after an interruption. Later it only updates the program and never overwrites saves that have arrived; the game itself is then
+updated on the new Mac. Start it on the new Mac
+in Terminal, not over a remote login, with `~/Exvius/mac/run.sh web`.
+
+## Friends, lapis and tickets
+
+    dashboard/friends.py
+
+opens a page in your browser with two parts, for the owner. Signed-in players get the same page from the browser version, under
+**Friends, lapis & tickets**. It can stay open while you play.
+
+**Friends** looks like the game's unit screen: click a slot to change the unit, gear, abilities, vision card or esper.
+You do not need to own anything. Press Save, then open the companion screen in the game (if it is already open, go back
+and open it again). A companion you have already taken into a quest does not change.
+
+Each unit is listed once. Two switches on its screen, **NV+** and **Brave Shift**, change its form, so Slayer of God Fei
+becomes Weltall-2. Each form has its own gear and abilities, as in the game; level, vision card and esper are shared. A
+Brave Shift form you leave empty wears what it can of the normal form's gear. The friend starts a battle in the normal form
+and can Brave Shift there. Neo Vision friends you save are fully EX awakened, which shifting needs. In the unit list, **NV+** (on)
+picks which version you get and **Show JP** (off) adds units and cards that were only released in Japan.
+**Newest** and **Oldest** follow the Global release order, and **Show JP** the regions, of the Exvius Wiki's unit lists (`unit_list.json`).
+
+The screen shows the stats, resistances and killers of the chosen form, before battle. They count the unit, EX awakening,
+gear, abilities and vision card, added up like the client does (`BattleUnit::getTotalAtk`, `getTotalElementResist` and their
+neighbours), so they match the game. As in the game, a friend's esper adds nothing.
+
+The game's built-in rules have no place for a second set of gear or an EX level. `friends.py` appends them to the last gear and
+ability slot in `friends.json`, where `friend_field` in `java.h` and the client pick them up.
+
+The page follows the game's own equip rules, read from the client (`UnitEquipUtil`) and its data:
+
+- two weapons need Dual Wield, from the unit itself at its level or from an item such as Genji Glove, and one single skill
+  must cover both weapon types
+- a two-handed weapon leaves no room for anything in the other hand, even with Dual Wield
+- gear made for certain units, roles or games stays with them; abilities that allow another gear type count
+
+A unit that breaks a rule cannot be saved. One preset, Aleka Yuki, breaks one, and a copy can be saved only while its unit and gear stay as supplied.
+Search for `Dual Wield`, `TDW`, `Doublehand`, `TDH` or `Two-handed` to find gear and abilities that do that. Not checked:
+wearing more copies of an ability than the game allows.
+
+There are two kinds of list: each player's own friends (`data/my-friends.json`) and **Everyone's friends**
+(`everyone-friends.json`), which all players see and can change. Only the owner can open other players' lists. The game shows
+your own friends first, then everyone's, then the 39 presets that came with it; `players.py` writes that whole list to
+`data/friends.json`, so do not edit that file. **Copy a preset** adds a copy to change as you like. If something is wrong with
+the list, the game keeps the last good one and `last-run.log` says why.
+
+**Share** shows a QR code and a link that hold the whole build, with the gear of both forms. Scan it with a phone's camera on
+the same Wi-Fi, or paste the link under **Import a build**. Share can also put a copy straight into any player's list.
+
+**Lapis & tickets** sends any amount to the in-game mail of the player you pick; every player can send to every other. Open the
+mail from the home screen and claim it. Each ticket shows which banners take it. The page only leaves a file in that player's
+`data/gifts`; the game itself adds the mail, so the save stays safe.
+
+`dashboard/friends.py --check` tests the page's own rules.
+
+Not available here: the app's save export and import, the online raid ranking, web links, bug reports.
+
+- `run.sh` first-time setup, build, start; the last run's messages are in `last-run.log`
+- `loader.c` loads the game and replaces Android's basic functions
+- `java.h` answers the calls the game makes to its Java side
+- `web.h` hands the game's web requests to the built-in server
+- `friends.py`, `friends.html` the friend editor and top-up page
+- `art.py` reads pictures straight from the game's archives for that page
+- `play.py` the host for browsers: signing in, starting games
+- `update.py`, `admin.html` updates from the Exvius Offline project, and the owner's page; `installed.json` is the version here
+- `places.h` made by `places.py`: addresses of the few functions of the game that have no name
+- `players.py` players, PINs, and the friend list each game gets
+- `move.sh` copies everything to another Mac
+- `stream.m`, `stream.html` picture, sound, touches, typing and pages in the browser
+- `window.m`, `text.m` the Mac window, mouse, typing, web pages and text drawing
+- `android.h`, `sound.h` packaged files, Linux system calls, graphics, sound
+- `registers.h` made by `fix_registers.py`: keeps register x18 safe, which macOS wipes
+
+For finding problems, put these before the command:
+
+- `LIST_MISSING=1` lists Android functions not supplied yet
+- `JAVA_LOG=1` logs every Java call, `SOUND_LOG=1` how much sound was sent and how loud
+- `SOUND_FILE=x.raw` records the sound (16-bit stereo, 44,100 Hz)
+- `SHOTS=60` saves a picture to `shots/` every 60 frames
+- `SCRIPT=file` plays the steps in a file, also while they are being added: `tap x y`, `drag x y x2 y2`, `type text`,
+  `wait frames`, `shot name.png`, `close`; positions are in the game's own 640 x 1136 units

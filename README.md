@@ -1,5 +1,7 @@
 # Exvius Offline
 
+> **This fork also runs the game on a Mac, without Android, and plays it in a browser: see [mac/README.md](mac/README.md).**
+
 
 
 **Play Final Fantasy Brave Exvius offline on Android.**

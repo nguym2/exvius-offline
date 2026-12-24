@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Exvius</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+body { display: grid; place-items: center; height: 100dvh; font: 16px system-ui; color: #cfe0fb; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#stage { grid-area: 1 / 1; position: relative; width: min(100vw, 100dvh * 640 / 1136); aspect-ratio: 640 / 1136; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; } iframe { position: absolute; border: 0; }
+#say, dialog { background: #04194bf0; color: inherit; border: 1px solid #35558a; padding: 14px 18px; border-radius: 8px; max-width: min(80vw, 320px); text-align: center; }
+#say { grid-area: 1 / 1; z-index: 1; } #say:empty { display: none; } dialog::backdrop { background: #0008; }
+dialog input { display: block; box-sizing: border-box; width: 100%; margin: 12px 0; padding: 8px; font: inherit; } dialog button { font: inherit; padding: 6px 18px; margin: 0 4px; }
+#top { position: fixed; left: 4px; top: max(4px, env(safe-area-inset-top)); z-index: 1; display: flex; gap: 4px; align-items: center; font-size: 11px; } #speed:not(:empty) { background: #000a; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+#home { grid-area: 1 / 1; z-index: 2; width: min(88vw, 320px); display: grid; gap: 12px; } #home h1 { font-size: 24px; margin: 0; text-align: center; } #home form, #home div { display: grid; gap: 12px; } #home label { display: grid; gap: 4px; }
+#home input, #home button { font: inherit; padding: 11px; border-radius: 8px; border: 1px solid #4a78b8; background: #03112f; color: #fff; } #home button { background: #17407e; font-weight: 600; } #home button.quiet { background: none; font-weight: 400; } #who { list-style: none; margin: 0; padding: 0; } #who li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 14px; } #who i { width: 9px; height: 9px; border-radius: 50%; background: #56688a; } #who .playing i { background: #58d68d; } #who .paused i { background: #f0c24b; } #who span { margin-left: auto; color: #a9c4ee; } #problem { color: #ffb0a8; margin: 0; text-align: center; } #problem:empty { display: none; }
+#menu { font: inherit; color: inherit; background: #000a; border: 1px solid #35558a; border-radius: 4px; padding: 4px 8px; } :focus-visible { outline: 3px solid #ffd95a; } [hidden] { display: none !important; }
+</style>
+<main id="home"><h1>Exvius</h1>
+<form id="login" hidden><label>Username<input id="name" autocomplete="username" autocapitalize="off" maxlength="20" required></label><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" title="4 to 8 digits" maxlength="8" required></label><button>Sign in</button><button class="quiet" id="new" type="button">I am new: make my save</button></form>
+<div id="hello" hidden><button id="play">Play</button><ul id="who" aria-label="Who is playing"></ul><button id="friends">Friends, lapis &amp; tickets</button><button id="admin">Players &amp; updates</button><button class="quiet" id="out">Sign out</button></div><p id="problem" role="alert"></p></main>
+<div id="stage" hidden><canvas id="game" width="640" height="1136" aria-label="The game"></canvas></div><div id="say" role="status"></div><div id="top"><button id="menu" hidden>Menu</button><span id="speed"></span></div>
+<dialog id="ask"><form method="dialog"><label><span id="title"></span><input id="text" autocomplete="off"></label><button value="ok">OK</button><button value="" id="no" formnovalidate>Cancel</button></form></dialog>
+<script>
+const $ = id => document.getElementById(id), game = $('game'), pen = game.getContext('2d', { alpha: false }), BW = 32, BH = 16, COLS = 20
+let key = localStorage.signin, live, where, frames = 0, bytes = 0, delays = [], delay = 0, seen = 0, down = false, frame, sound, next = 0
+const say = t => $('say').textContent = t
+
+async function connect() { // the host starts the game if it is not running and says where it is
+  try {
+    const r = await fetch('/start', { method: 'POST', body: key }), a = await r.json()
+    if (!r.ok) { say(a.error); if (r.status == 403) { signedOut(); return } if (r.status != 409) setTimeout(connect, 4000); return }
+    where = `/user/${encodeURIComponent(a.name)}`; document.title = `Exvius - ${a.name}`; localStorage.owner = a.owner ? 1 : ''
+  } catch { say('Cannot reach the Mac. Trying again...'); setTimeout(connect, 2000); return }
+  const ws = live = new WebSocket(`${location.protocol.replace('http', 'ws')}//${location.host}${where}/live?${key}`); ws.binaryType = 'arraybuffer'; let last = Promise.resolve()
+  ws.onopen = () => { say(''); show(null) }
+  ws.onmessage = e => {
+    const v = new DataView(e.data), kind = v.getUint8(0); bytes += e.data.byteLength
+    if (kind == 1) return play(new Int16Array(e.data.slice(1)))
+    if (kind == 2) return last = last.then(() => note(JSON.parse(new TextDecoder().decode(new Uint8Array(e.data, 1)))))
+    const touch = v.getFloat64(1, true), n = v.getUint16(9, true), at = 11 + n * 2, picture = n && createImageBitmap(new Blob([new Uint8Array(e.data, at)], { type: 'image/jpeg' }))
+    last = last.then(async () => { // in order, whichever is unpacked first
+      try { const p = await picture; if (p) { draw(p, v, n); p.close() } } catch {}
+      if (ws.readyState == 1) ws.send('a')
+      frames++; if (touch > seen) { seen = touch; delays.push(performance.now() - touch) }
+    })
+  }
+  ws.onclose = e => {
+    down = false; if (live != ws) return
+    if (e.code == 4000) { say('The game was opened on another device. Tap here to play on this one.'); return }
+    say('Connection lost. Trying again...'); setTimeout(connect, 500)
+  }
+}
+function draw(p, v, n) { // the picture holds only the blocks that changed; put each back in its place, neighbours together
+  for (let i = 0, j; i < n; i = j) {
+    const b = v.getUint16(11 + i * 2, true); for (j = i + 1; j < n && j % COLS && (b + j - i) % COLS && v.getUint16(11 + j * 2, true) == b + j - i;) j++
+    pen.drawImage(p, i % COLS * BW, (i / COLS | 0) * BH, (j - i) * BW, BH, b % COLS * BW, (b / COLS | 0) * BH, (j - i) * BW, BH)
+  }
+}
+function play(s) { // pieces of 20 ms, one after another, a little ahead of time so small network hiccups are not heard
+  if (!sound || sound.state != 'running') return
+  const n = s.length / 2, b = sound.createBuffer(2, n, 44100), l = b.getChannelData(0), r = b.getChannelData(1), now = sound.currentTime
+  if (next > now + .3) return; if (next < now + .005) next = now + .08
+  for (let i = 0; i < n; i++) { l[i] = s[2 * i] / 32768; r[i] = s[2 * i + 1] / 32768 }
+  const o = sound.createBufferSource(); o.buffer = b; o.connect(sound.destination); o.start(next); next += n / 44100
+}
+function wake() { sound ??= new (window.AudioContext || webkitAudioContext)({ sampleRate: 44100 }); if (sound.state != 'running') sound.resume() } // browsers allow sound only after a touch
+for (const t of ['touchend', 'click', 'keydown']) addEventListener(t, wake, true)
+
+function note(m) {
+  if ('page' in m) show(m.page)
+  else if (m.go) { if (frame) frame.src = where + m.go }
+  else if ('copy' in m) ask('Copy this', m.copy, 0)
+  else if ('ask' in m) ask(m.ask, m.text, m.max, true)
+}
+function show(p) {
+  if (!p) { frame?.remove(); frame = null; return }
+  if (frame?.n == p.n) return; frame?.remove(); frame = document.createElement('iframe'); frame.n = p.n; frame.title = 'Game page'; frame.src = `${where}/page?${key}&${p.n}`
+  frame.style = `left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%`; $('stage').append(frame)
+}
+addEventListener('message', e => { if (frame && e.source == frame.contentWindow && typeof e.data == 'string' && live.readyState == 1) live.send('l' + e.data) })
+function ask(title, text, max, answer) {
+  const d = $('ask'); $('title').textContent = title; $('text').value = text; $('text').maxLength = max > 0 ? max : 1000; $('no').hidden = !answer; d.returnValue = ''; if (!d.open) d.showModal(); $('text').select()
+  d.onclose = () => { if (answer && live.readyState == 1) live.send('t' + (d.returnValue == 'ok' ? $('text').value : text)) }
+}
+$('say').onclick = () => { if (live?.readyState == 3) { say('Connecting...'); connect() } }
+function touch(what, e) {
+  if (!e.isPrimary || e.button > 0 || live?.readyState != 1 || (what && !down)) return
+  down = what != 2; const r = game.getBoundingClientRect(), at = (v, a, n) => Math.min(1, Math.max(0, (v - a) / n)).toFixed(4)
+  live.send(`${what} ${at(e.clientX, r.left, r.width)} ${at(e.clientY, r.top, r.height)} ${performance.now().toFixed(2)}`)
+}
+game.onpointerdown = e => { game.setPointerCapture(e.pointerId); touch(0, e) }; game.onpointermove = e => touch(1, e); game.onpointerup = game.onpointercancel = e => touch(2, e)
+game.oncontextmenu = e => e.preventDefault()
+setInterval(() => { if (!live) return // delay: from a touch here until the first picture that includes it is on screen
+  const d = delays.splice(0).sort((a, b) => a - b); if (d.length) delay = d[d.length >> 1]
+  $('speed').textContent = `${frames} fps · ${(bytes * 8 / 1e6).toFixed(0)} Mbit/s` + (delay ? ` · ${delay.toFixed(0)} ms delay` : ''); frames = bytes = 0
+}, 1000)
+function signedOut() { localStorage.removeItem("signin"); localStorage.removeItem('player'); localStorage.removeItem('owner'); key = undefined; say(''); home() }
+function home() { $('home').hidden = false; $('stage').hidden = $('menu').hidden = true; $('login').hidden = !!key; $('hello').hidden = !key; $('admin').hidden = !localStorage.owner; $('play').textContent = `Play as ${localStorage.player}`; status() }
+async function status() { // who is playing; only asked for while somebody looks at it
+  if (!key || $('home').hidden || document.hidden) return
+  try {
+    const r = await fetch('/status', { method: 'POST', body: key }); if (r.status == 403) return signedOut(); if (!r.ok) return
+    $('who').replaceChildren(...(await r.json()).map(p => { const li = document.createElement('li'), s = document.createElement('span'); li.className = p.state; s.textContent = { playing: 'Playing', paused: 'Paused', closed: 'Not running' }[p.state]; li.append(document.createElement('i'), p.name, s); return li }))
+  } catch {}
+}
+setInterval(status, 5000)
+$('play').onclick = () => { history.replaceState(0, '', `/user/${encodeURIComponent(localStorage.player)}`); $('home').hidden = true; $('stage').hidden = $('menu').hidden = false; say('Starting the game...'); connect() }
+const editor = to => { $('problem').textContent = 'Opening...'; location.href = to } // the first time takes a few seconds
+addEventListener('pageshow', () => $('problem').textContent = '')
+$('friends').onclick = () => editor('/friends/'); $('admin').onclick = () => location.href = '/admin'; $('out').onclick = signedOut
+$('menu').onclick = () => location.href = '/' // the game pauses when nobody is connected
+async function enter(path) {
+  if (!$('login').reportValidity()) return
+  const name = $('name').value.trim(), pin = $('pin').value; if (path == '/new' && prompt(`Make a new save for "${name}"? Type the PIN once more to confirm.`) !== pin) { $('problem').textContent = 'Nothing was made: the PINs were not the same.'; return }
+  $('problem').textContent = path == '/new' ? 'Making your save...' : ''; $('home').inert = true
+  try {
+    const r = await fetch(path, { method: 'POST', body: JSON.stringify({ name, pin }) }), a = await r.json(); if (!r.ok) throw new Error(a.error)
+    key = localStorage.signin = a.key; localStorage.player = a.name; localStorage.owner = a.owner ? 1 : ''; $('problem').textContent = ''; $('pin').value = ''
+    if (location.hash.startsWith('#friends')) editor('/friends/#' + location.hash.slice(8)); else { home(); if (asked == a.name) $('play').click() }
+  } catch (e) { $('problem').textContent = e instanceof TypeError ? 'Cannot reach the Mac.' : e.message }
+  $('home').inert = false
+}
+$('login').onsubmit = e => { e.preventDefault(); enter('/login') }; $('new').onclick = () => enter('/new')
+const asked = decodeURIComponent(location.pathname.match(/^\/user\/([^/]+)/)?.[1] ?? '') // /user/NAME goes straight to that player's game
+home(); if (asked && asked == localStorage.player && key) $('play').click(); else $('name').value = asked
+</script>
+</html>

@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "revision": 57,
+  "version": "2026.12.14.54",
+  "minAppVersionCode": 9145,
+  "packs": [
+    {
+      "id": "data-001",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-data-001-r20.zip",
+      "size": 1192033956,
+      "unpackedSize": 1311194012,
+      "sha256": "4e99b326c5160ec2970d6d41bb1a67064ac1baf3bd0be3b95b4d55aa2c533601"
+    },
+    {
+      "id": "data-002",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-data-002-r16.zip",
+      "size": 1259410225,
+      "unpackedSize": 1259067833,
+      "sha256": "33846b42e70476e2251cbd2fa6714dddde2f7e18a0c741e8f751f9a528468c15"
+    },
+    {
+      "id": "data-003",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-data-003.zip",
+      "size": 1459727148,
+      "unpackedSize": 1459535984,
+      "sha256": "851b97b907efed7a468e5975836a068dc3598d1487312278d1fb5603dd3d07cd"
+    },
+    {
+      "id": "data-004",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.0/exvius-data-004.zip",
+      "size": 1461737065,
+      "unpackedSize": 1461680191,
+      "sha256": "5becc95cffbb37cce94aa6495888c0462be8916a23adfc95e52fbbee6e4f54c9"
+    },
+    {
+      "id": "data-005",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.0/exvius-data-005.zip",
+      "size": 1462323274,
+      "unpackedSize": 1462269064,
+      "sha256": "cbb27daae0284190cb5a4ccd08f441d62425805d1e0a60653ebed110990d64b8"
+    },
+    {
+      "id": "data-006",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-data-006.zip",
+      "size": 1454232473,
+      "unpackedSize": 1454205553,
+      "sha256": "192f90ae220d08a2a0bb26fe5d36bd53e8f679376ec3307b06b5e4f02f1187ba"
+    },
+    {
+      "id": "data-007",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.0/exvius-data-007.zip",
+      "size": 1454004696,
+      "unpackedSize": 1453991192,
+      "sha256": "c98c348fa95978beffbc5efff1749d532288d9dc3ee1c255af70689ffbd1ce8e"
+    },
+    {
+      "id": "data-008",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-data-008.zip",
+      "size": 1481450703,
+      "unpackedSize": 1481399011,
+      "sha256": "86b1eefd5a98d34708f81572b59723f7efdd76a97ac2d10fa551aecdff95f564"
+    },
+    {
+      "id": "data-009",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.0/exvius-data-009.zip",
+      "size": 1462867356,
+      "unpackedSize": 1462753792,
+      "sha256": "629153e99f1268fb005d4367dd692dc8e5e242994bc7569021a4e081c41ac5c8"
+    },
+    {
+      "id": "data-010",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-data-010-r20.zip",
+      "size": 1290589744,
+      "unpackedSize": 1290352026,
+      "sha256": "9138175c4e8393cc4ad8b3d573212d1caec0174561ea75e80506c01feaa6586a"
+    },
+    {
+      "id": "data-011",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-data-011.zip",
+      "size": 94280466,
+      "unpackedSize": 94273940,
+      "sha256": "2267ebc4c07e2d8ea2a84b06add8b4598e642ea8beb5c47b57cad2bb41c879c3"
+    },
+    {
+      "id": "story-movies-003",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.5/exvius-story-movies-revision3.zip",
+      "size": 96505060,
+      "unpackedSize": 101886463,
+      "sha256": "704fd85eea44531863a3f7508ac4cf230d8527f112f2e3ca9a0cfdf625788657"
+    },
+    {
+      "id": "mitra-arrival",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/data-r4/exvius-mitra-arrival-r4.zip",
+      "size": 3716,
+      "unpackedSize": 61440,
+      "sha256": "0aaa60065e41a05005be0dd477182287e78f3c2b4f8960bc64dd061c6b074e8c"
+    },
+    {
+      "id": "nv-fragment-table",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-nv-fragments-r5.zip",
+      "size": 277821,
+      "unpackedSize": 277505,
+      "sha256": "1fb4fd8e9a7af6f023f6788ee9b75bee01775e3c9b8fa4e0ec397971bdc5cb48"
+    },
+    {
+      "id": "quest-rewards-and-shop-text",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-quest-rewards-r6.zip",
+      "size": 656028,
+      "unpackedSize": 665104,
+      "sha256": "86639db5298bc71f16f6e5dfcc2e6fa233f50ad6ce507e37d86cb64e5ba4477b"
+    },
+    {
+      "id": "kira-event",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-kira-r7.zip",
+      "size": 55335394,
+      "unpackedSize": 91363965,
+      "sha256": "57cfb0c2d6df49e1c695347d863a2b229aeeac96c156cf02b0ef22211b86988f"
+    },
+    {
+      "id": "mitra-forge",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/data-r8/exvius-mitra-forge-r8.zip",
+      "size": 3717,
+      "unpackedSize": 61440,
+      "sha256": "cc3950fb7887e2b4e78917bbb6560823277743418a2437f8125361db06f979bc"
+    },
+    {
+      "id": "mitra-story-followup",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/data-r9/exvius-mitra-story-r9.zip",
+      "size": 3713,
+      "unpackedSize": 61440,
+      "sha256": "f2d59c981f3ad1d3d511e872314c74eec5bb1fd12473a9b820f76b87ee3bf854"
+    },
+    {
+      "id": "content-001",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-content-001.zip",
+      "size": 1466193439,
+      "unpackedSize": 1465849113,
+      "sha256": "bdbaf3a9471727d02376e98349e50b4a55b345b28fb927ee0acecc04d9645099"
+    },
+    {
+      "id": "content-002",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.35/exvius-content-002.zip",
+      "size": 1473911430,
+      "unpackedSize": 1473838610,
+      "sha256": "c54e135ac99e3ae7e06e9aa26b746f98c84517dfd9cece7db1c778511d55fdda"
+    },
+    {
+      "id": "content-003",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-content-003-r20.zip",
+      "size": 947697126,
+      "unpackedSize": 1090718617,
+      "sha256": "b4d5e486084cd7f3b15ba1bbc5dda8add86af9ca2892fab8ecc29811bd1bffcb"
+    },
+    {
+      "id": "equipment-enhancement",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.36/exvius-equipment-enhancement-r13.zip",
+      "size": 5523384,
+      "unpackedSize": 5510018,
+      "sha256": "4d3fe54e15894e07c592aefa97325c5053372e833524aefdc4655cc27aa7617f"
+    },
+    {
+      "id": "overwrite-repair-1",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-overwrite-repair-1-r20.zip",
+      "size": 1461608017,
+      "unpackedSize": 1461301485,
+      "sha256": "bb253fa94d235a24a7ecc86234d0b8d26883bddef39f0dd60c3da6f0c5bb4a9f"
+    },
+    {
+      "id": "overwrite-repair-2",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-overwrite-repair-2-r15.zip",
+      "size": 1200686658,
+      "unpackedSize": 1332110907,
+      "sha256": "3602139c4683516233b30cde5892c7f494bc88df21f12c52171a7546816227b2"
+    },
+    {
+      "id": "event-sub11",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-event-sub11-r21.zip",
+      "size": 427739,
+      "unpackedSize": 1540804,
+      "sha256": "4d8e62be91d61cc86b1b33416217583be0744770359722a6a16b5ecbc388f4c4"
+    },
+    {
+      "id": "phone-tested-data-r24",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-phone-tested-data-r24.zip",
+      "size": 133533515,
+      "unpackedSize": 175890800,
+      "sha256": "0fb79f2106d3e3b13d73854cc79e1f21125c557d71c1eb11fad326f793a7b83e"
+    },
+    {
+      "id": "phone-tested-data-r25",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-phone-tested-data-r25.zip",
+      "size": 113946806,
+      "unpackedSize": 128858512,
+      "sha256": "3bc64c496b591f48f600496d59bd8754e3ced41a8e24e0c69be3a351cb943ef5"
+    },
+    {
+      "id": "quest-raid-event-data-r36",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-quest-raid-event-data-r36.zip",
+      "size": 219757753,
+      "unpackedSize": 876514780,
+      "sha256": "1feb18104cdc00ca677c9b24c56e9cf60646856ad9a27b60cb63624fe816737a"
+    },
+    {
+      "id": "story-town-maps-r37",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-story-town-maps-r37.zip",
+      "size": 108465,
+      "unpackedSize": 963743,
+      "sha256": "e25218e0876fc873f4372863cd03f87978ec3a6bc0ab8d93f157f84a4f86fd71"
+    },
+    {
+      "id": "client-assets",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-story-recovery-r38.zip",
+      "size": 132564745,
+      "unpackedSize": 136300621,
+      "sha256": "93bec520e1aef6e7b1a9897eeb028c4039d06e0c452190a4114ce90fe81f7405"
+    },
+    {
+      "id": "trust-reward-ids-r38",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.92/exvius-trust-reward-ids-r38.zip",
+      "size": 3117249,
+      "unpackedSize": 27487658,
+      "sha256": "438e8d9fe998aa9a3e10443f359b29e26aa5e56f37b5e93dcc274a642c73ef82"
+    },
+    {
+      "id": "trust-reward-ids-r39",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.1.93/exvius-trust-reward-ids-r39.zip",
+      "size": 181732905,
+      "unpackedSize": 377014225,
+      "sha256": "ca81928aa34acc5e752b27403f4446b08b63c448ca5d144a6f4f51931b368ff9"
+    },
+    {
+      "id": "season5-data-r40",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-season5-data-r40.zip",
+      "size": 1224661698,
+      "unpackedSize": 1814355543,
+      "sha256": "d4a4ff5fb3a9c47cb1d8b66d9f7c82c86997d524703115b816fd9a4ca3967046"
+    },
+    {
+      "id": "reference-recovery-r41",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-reference-recovery-r41.zip",
+      "size": 78098366,
+      "unpackedSize": 218797556,
+      "sha256": "a8b96020584260af95f4eec6b09a01d962537ec186e99b376e009bcf2c6de135"
+    },
+    {
+      "id": "unit-movies-r42",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-unit-movies-r42.zip",
+      "size": 38559336,
+      "unpackedSize": 41218287,
+      "sha256": "2a15bc4c87ff4d9a1ed14c0ed7478904d4e51ca39156822fddf90e8ee16b7c9b"
+    },
+    {
+      "id": "master-id-audit-r43",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-master-id-audit-r43.zip",
+      "size": 198466441,
+      "unpackedSize": 382811821,
+      "sha256": "c650da684ee3accda85f068fedbdf798a96ba7e4828c5bebfbccf9fc101443a8"
+    },
+    {
+      "id": "content-r44",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-content-r44.zip",
+      "size": 283723996,
+      "unpackedSize": 735736836,
+      "sha256": "87d8a5c019b2b177269ef7cd40f4821400c1dd0ae1002e6cb0cfeeeb5d644d4b"
+    },
+    {
+      "id": "content-r45",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-content-r45.zip",
+      "size": 204681150,
+      "unpackedSize": 454263887,
+      "sha256": "3cd3ae0245a81de609c55bf4867971717377e7368037f99214ab18a91c09c716"
+    },
+    {
+      "id": "content-r47",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-content-r47.zip",
+      "size": 163206125,
+      "unpackedSize": 382646580,
+      "sha256": "f4047980afae564d033a2ea23f4cda8c2dcf46404b992936c6aa8dac001c2fa8"
+    },
+    {
+      "id": "content-r48",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-content-r48.zip",
+      "size": 128473144,
+      "unpackedSize": 215396430,
+      "sha256": "4921639b2c6b78102e386e6bd45f8437d237d24d8973f5bb08e1b154965491ee"
+    },
+    {
+      "id": "content-r49",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.6/exvius-content-r49.zip",
+      "size": 286393556,
+      "unpackedSize": 818472521,
+      "sha256": "273f73939b33c0499f91bd0e7c14301fdf240481647400b0a0ec18c20fe47d64"
+    },
+    {
+      "id": "content-r50",
+      "size": 113238268,
+      "unpackedSize": 120792871,
+      "sha256": "53ec9b09e8a2a7eddddcd2174c2ff4cace87e97c73d54ddedf99234fe5fcb7a5",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.7/exvius-content-r50.zip"
+    },
+    {
+      "id": "content-r51",
+      "size": 126257246,
+      "unpackedSize": 189794300,
+      "sha256": "a1f4342b3c2d72a457a00118fb97db95dc8470867c87574d6353a76e21dbd35c",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.10/exvius-content-r51.zip"
+    },
+    {
+      "id": "content-r52",
+      "size": 135049163,
+      "unpackedSize": 312351081,
+      "sha256": "c03d8565e59eb22f16869d3f997d838f04b0635553a187370c0e03b6a2af8288",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.10/exvius-content-r52.zip"
+    },
+    {
+      "id": "content-r53",
+      "size": 239647112,
+      "unpackedSize": 622313683,
+      "sha256": "ed548be6dce9937b85f724036f378577dbd175acd08d41698e89b56530354d0d",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.10/exvius-content-r53.zip"
+    },
+    {
+      "id": "content-r54",
+      "size": 131630377,
+      "unpackedSize": 255231587,
+      "sha256": "e492950460bdd6bee1c14ed5f9b739322a6770a54dbe46f8d09e06e6823808d0",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.11/exvius-content-r54.zip"
+    },
+    {
+      "id": "content-r55",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.13/exvius-content-r55.zip",
+      "size": 112806249,
+      "unpackedSize": 114394747,
+      "sha256": "8ffce78592a673e8badebfd3d4a925a98ff89814832d85e71210ff0fe02f320d"
+    },
+    {
+      "id": "content-r56",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.13/exvius-content-r56.zip",
+      "size": 790629276,
+      "unpackedSize": 1259249156,
+      "sha256": "8d41bd63a8faf2eba3f820d56fed927db2ca8fb08711ba31a1ab88552fea1af3"
+    },
+    {
+      "id": "content-r57",
+      "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.13/exvius-content-r57.zip",
+      "size": 14840413,
+      "unpackedSize": 89659218,
+      "sha256": "b9eee317d601d3ab475fee6df312f5848070aca5c65e5008358d204c90ece50f"
+    }
+  ],
+  "downloadBytes": 25836613702,
+  "installedBytes": 17414030276,
+  "files": 15969,
+  "app": {
+    "version": "0.2.13",
+    "versionName": "offline.2.13",
+    "versionCode": 9147,
+    "url": "https://github.com/Elvlin/exvius-offline/releases/download/v0.2.13/exvius-offline-v0.2.13.apk",
+    "size": 42015960,
+    "sha256": "ecbe659322217f355ceb9417ba373626e68cdc31f894d670830f15a181ad8a09"
+  }
+}

@@ -14,3 +14,25 @@ __pycache__/
 *.part
 .env
 local.properties
+
+# Mac version
+# the game itself, downloaded: not ours to publish
+/game/
+/client/
+/packs/
+/mac/assets/
+# saves, PINs and sign-in keys
+/mac/data/
+/mac/players/
+/mac/everyone-friends.json
+/backups/
+# built, or made while running
+/updates/
+/mac/loader
+/mac/steps
+/mac/shots/
+/mac/.players.lock
+/upstream/
+*.log
+__pycache__/
+.DS_Store
