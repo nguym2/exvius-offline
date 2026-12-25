@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Exvius">
 <title>Exvius</title>
 <style>
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
@@ -12,7 +12,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; } iframe
 #say, dialog { background: #04194bf0; color: inherit; border: 1px solid #35558a; padding: 14px 18px; border-radius: 8px; max-width: min(80vw, 320px); text-align: center; }
 #say { grid-area: 1 / 1; z-index: 1; } #say:empty { display: none; } dialog::backdrop { background: #0008; }
 dialog input { display: block; box-sizing: border-box; width: 100%; margin: 12px 0; padding: 8px; font: inherit; } dialog button { font: inherit; padding: 6px 18px; margin: 0 4px; }
-#top { position: fixed; left: 4px; top: max(4px, env(safe-area-inset-top)); z-index: 1; display: flex; gap: 4px; align-items: center; font-size: 11px; } #speed:not(:empty) { background: #000a; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+#top { position: fixed; left: 4px; top: max(4px, env(safe-area-inset-top), (100dvh - 100vw * 1136 / 640) / 2 - 27px); /* just above the game: iPhones fade what is close under their clock */ z-index: 1; display: flex; gap: 4px; align-items: center; font-size: 11px; } #speed:not(:empty) { background: #000a; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
 #home { grid-area: 1 / 1; z-index: 2; box-sizing: border-box; width: min(92vw, 360px); max-height: 100dvh; overflow: auto; padding: 24px; display: grid; gap: 14px; background: #04194b; border: 1px solid #35558a; border-radius: 14px; } #home h1 { font-size: 24px; margin: 0; text-align: center; } #home form, #home div { display: grid; gap: 12px; } #home label { display: grid; gap: 4px; }
 #home input, #home button { font: inherit; padding: 11px; border-radius: 8px; border: 1px solid #4a78b8; background: #03112f; color: #fff; } #home button { background: #17407e; font-weight: 600; } #home button.quiet { background: none; font-weight: 400; } #who { list-style: none; margin: 0; padding: 0; } #who li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 14px; } #who i { width: 9px; height: 9px; border-radius: 50%; background: #56688a; } #who .playing i { background: #58d68d; } #who .paused i { background: #f0c24b; } #who span { margin-left: auto; color: #a9c4ee; } #problem { color: #ffb0a8; margin: 0; text-align: center; } #problem:empty { display: none; }
 #home input[aria-invalid=true] { border-color: #ff8a7e; } #home small, #home details { font-size: 13px; color: #a9c4ee; } #home p { margin: 0; text-align: center; font-size: 14px; } #home label.tick { display: flex; align-items: center; gap: 8px; font-size: 14px; } .tick input { width: 18px; height: 18px; margin: 0; }
@@ -28,7 +28,7 @@ dialog input { display: block; box-sizing: border-box; width: 100%; margin: 12px
 <button id="send"></button>
 <details id="forgot"><summary>Forgot your PIN?</summary>Ask the person who runs this game. They can set a new one under Players &amp; updates.</details>
 <p><span id="other"></span> <button class="link" id="swap" type="button"></button></p></form>
-<div id="hello" hidden><button id="play">Play</button><ul id="who" aria-label="Who is playing"></ul><button id="friends">Friends, lapis &amp; tickets</button><button id="admin">Players &amp; updates</button><button class="quiet" id="out">Sign out</button></div></main>
+<div id="hello" hidden><button id="play">Play</button><ul id="who" aria-label="Who is playing"></ul><button id="friends">Friends, lapis &amp; tickets</button><button id="admin">Players &amp; updates</button><button class="quiet" id="out">Sign out</button><p id="full" hidden>Full screen, without the browser's bars: tap Share, then <b>Add to Home Screen</b>, and play from that icon.</p></div></main>
 <div id="stage" hidden><canvas id="game" width="640" height="1136" aria-label="The game"></canvas></div><div id="say" role="status"></div><div id="top"><button id="menu" hidden>Menu</button><span id="speed"></span></div>
 <dialog id="ask"><form method="dialog"><label><span id="title"></span><input id="text" autocomplete="off"></label><button value="ok">OK</button><button value="" id="no" formnovalidate>Cancel</button></form></dialog>
 <script>
@@ -56,7 +56,7 @@ async function connect() { // the host starts the game if it is not running and 
     })
   }
   ws.onclose = e => {
-    down = false; if (live != ws) return
+    down = false; walking = ''; if (live != ws) return
     if (e.code == 4000) { say('The game was opened on another device. Tap here to play on this one.'); return }
     say('Connection lost. Trying again...'); setTimeout(connect, 500)
   }
@@ -95,12 +95,25 @@ function ask(title, text, max, answer) {
 }
 $('say').onclick = () => { if (live?.readyState == 3) { say('Connecting...'); connect() } }
 function touch(what, e) {
-  if (!e.isPrimary || e.button > 0 || live?.readyState != 1 || (what && !down)) return
+  if (!e.isPrimary || e.button > 0 || live?.readyState != 1 || (what && !down) || walking) return
   down = what != 2; const r = game.getBoundingClientRect(), at = (v, a, n) => Math.min(1, Math.max(0, (v - a) / n)).toFixed(4)
   live.send(`${what} ${at(e.clientX, r.left, r.width)} ${at(e.clientY, r.top, r.height)} ${performance.now().toFixed(2)}`)
 }
 game.onpointerdown = e => { game.setPointerCapture(e.pointerId); touch(0, e) }; game.onpointermove = e => touch(1, e); game.onpointerup = game.onpointercancel = e => touch(2, e)
 game.oncontextmenu = e => e.preventDefault()
+// Arrow keys and WASD walk: the game walks away from where a finger came down, so with a mouse every turn is a long way back
+const WAYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }, keys = new Set()
+let walking = ''
+function walk() {
+  let x = 0, y = 0; for (const k of keys) { x += WAYS[k][0]; y += WAYS[k][1] }
+  const to = x || y ? `${.5 + .25 * Math.sign(x)} ${(.6 + .14 * Math.sign(y)).toFixed(2)}` : '', put = (what, at) => live.send(`${what} ${at} ${performance.now().toFixed(2)}`)
+  if ((!to && !walking) || down) return; if (live?.readyState != 1) { walking = ''; return }
+  if (!walking) put(0, '.5 .6'); if (to) put(1, to); else { put(1, '0 0'); put(2, '0 0') } // let go in the corner, where there is no button to press by accident
+  walking = to
+}
+addEventListener('keydown', e => { if (!WAYS[e.code] || e.metaKey || e.ctrlKey || e.altKey || $('stage').hidden || $('ask').open) return; e.preventDefault(); keys.add(e.code); walk() })
+addEventListener('keyup', e => { if (keys.delete(e.code)) walk() }); addEventListener('blur', () => { keys.clear(); walk() })
+setInterval(() => walking && walk(), 50) // the game misses a move right after the press, and stops at walls until the next one
 setInterval(() => { if (!live) return // delay: from a touch here until the first picture that includes it is on screen
   const d = delays.splice(0).sort((a, b) => a - b); if (d.length) delay = d[d.length >> 1]
   $('speed').textContent = `${frames} fps · ${(bytes * 8 / 1e6).toFixed(0)} Mbit/s` + (delay ? ` · ${delay.toFixed(0)} ms delay` : ''); frames = bytes = 0
@@ -117,6 +130,7 @@ async function status() { // who is playing; only asked for while somebody looks
 setInterval(status, 5000)
 $('play').onclick = () => { history.replaceState(0, '', `/user/${encodeURIComponent(localStorage.player)}`); $('home').hidden = true; $('stage').hidden = $('menu').hidden = false; say('Starting the game...'); connect() }
 const editor = to => { $('problem').textContent = 'Opening...'; location.href = to } // the first time takes a few seconds
+$('full').hidden = !/iPhone/.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches
 addEventListener('pageshow', () => $('problem').textContent = '')
 $('friends').onclick = () => editor('/friends/'); $('admin').onclick = () => location.href = '/admin'; $('out').onclick = signedOut
 $('menu').onclick = () => location.href = '/' // the game pauses when nobody is connected

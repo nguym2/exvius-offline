@@ -598,8 +598,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with p.locked():
                     if 'on' in sent:
                         p.show_visitors(folder, sent['on'] is True)
-                    now = p.visitors(folder)
-                answer = {'on': now['on'], 'friends': [both(unpack(f)) for f in now['friends']]}
+                    answer = {'on': p.visitors(folder)['on']}
             elif self.path == '/unit':
                 answer = {'totals': totals(sent, POWER), 'problem': '', 'fits': suits(sent)}
                 try:

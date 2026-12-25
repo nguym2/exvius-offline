@@ -51,6 +51,9 @@ without a window and without sound here; picture, sound, typing and the game's o
 - **Starting by itself:** `mac/run.sh autostart`, once; it also does the first setup. macOS then keeps the address, also after a restart
   (someone must be signed in to the Mac), and starts this when a page is opened. Two minutes after the last game has closed it ends too, so nothing runs while
   nobody plays; after a wrong PIN that takes an hour. `mac/run.sh autostart off` turns it off. Messages are in `mac/autostart.log`.
+- **Full screen on an iPhone:** in Safari or Chrome, tap Share, then **Add to Home Screen**, and play from that icon; it asks you to sign in once. In the
+  browser the bars stay: it only hides them on pages that scroll.
+- **Walking with a keyboard:** arrow keys or WASD. With a mouse, hold and drag as with a finger; short drags turn faster.
 - **Sound** starts at the first tap. An iPhone in silent mode stays silent.
 - Everything goes through port 8940. `/user/NAME` opens that player's game directly, after signing in as them; the games themselves
   listen only inside the Mac.
@@ -152,7 +155,7 @@ do not edit that file. The presets that came with the game are no longer shown.
 
 **Random friends:** each tab of the companion screen (Favorite, Event 1, Event 2, Nemesis 1, Nemesis 2) also has five random friends,
 different for each player. After every finished quest 25 others take their place, none a unit you have as a friend or just had;
-giving up a quest keeps them. In the game they have no FRIEND label, and **Friend Requests** after the quest adds one to your own list. **Keep a random friend** copies one to your own list, and its **Show them in the game** turns them off
+giving up a quest keeps them. In the game they have no FRIEND label, and **Friend Requests** after the quest adds one to your own list. **Random friends in the game** on the Friends page turns them off
 (they stay while you have no other friend). They come from `dashboard/random_friends.json` and are kept in `data/random-friends.json`.
 
 **5 random friends** adds five
