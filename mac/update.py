@@ -245,7 +245,7 @@ def apply(say):
         back = HOME / 'backups' / time.strftime('%Y-%m-%d %H.%M.%S')
         for name, folder in p.players().items():
             (back / name).mkdir(parents=True)
-            for part in ('exvius/state', 'prefs', 'my-friends.json', 'player.json', 'LKCBK.dat'):
+            for part in ('exvius/state', 'prefs', 'my-friends.json', 'random-friends.json', 'player.json', 'LKCBK.dat'):
                 if (folder / 'data' / part).exists():
                     clone(folder / 'data' / part, back / name / Path(part).name)
         shutil.rmtree(UPDATES / 'previous', ignore_errors=True)
@@ -264,7 +264,7 @@ def apply(say):
                 to.parent.mkdir(parents=True, exist_ok=True); part.unlink(missing_ok=True)
                 clone(HOME / 'game' / n, part); part.replace(to)
         p.versions(folder / 'data', HOME / 'game')
-        p.publish(folder)  # the presets may have changed
+        p.publish(folder)
     p.write(HERE / 'installed.json', json.dumps(ready['manifest']))
     (UPDATES / 'applying').unlink()
     shutil.rmtree(NEW, ignore_errors=True)

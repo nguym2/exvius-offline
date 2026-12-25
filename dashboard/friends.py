@@ -452,7 +452,7 @@ def both(f):
     gear; one that was left empty on purpose stays empty."""
     u, never = {k: v for k, v in f['unit'].items() if k != 'shift'}, not f['unit'].get('shift')
     x, shift = CAT['units'].get(str(u['master_id']), {}), f['unit'].get('shift') or {'equipment': [0] * 6, 'abilities': [0] * 4}
-    if x.get('shift'):  # lists saved before both forms had gear, and one preset, name the Brave Shift form
+    if x.get('shift'):  # lists saved before both forms had gear name the Brave Shift form
         shift, u['master_id'] = {k: u[k] for k in ('equipment', 'abilities')}, int(FORMS[x['group'], x['nv'], False])
         u = dict(u, **suits(dict(u, **shift)))
     u['shift'] = shift
@@ -480,15 +480,7 @@ def fine(u):
 
 
 def pack(f):
-    """The form the game's file needs. Its rules know no second set of gear and no EX awakening, but pass the last slot on as
-    it is, and there the client and friend_field (java.h) read them."""
-    u, slots = f['unit'], lambda ids: '@'.join('%d-%d' % x for x in enumerate(ids, 1))
-    gear, abilities, ex = list(u['equipment']), list(u['abilities']), POWER['units'][str(u['master_id'])]['ex']
-    if 'shift' in u:
-        gear[5], abilities[3] = '%d|%s' % (gear[5], slots(u['shift']['equipment'])), '%d|%s' % (abilities[3], slots(u['shift']['abilities']))
-    if ex:
-        gear[5] = '%s;%d,%s' % (gear[5], ex[0], ','.join(map(str, ex[1])))
-    return dict(f, unit=dict(u, equipment=gear, abilities=abilities))
+    return p.pack(f, POWER['units'][str(f['unit']['master_id'])]['ex'])
 
 
 def unpack(f):
@@ -516,7 +508,7 @@ def save(who, friends, known=()):
             if type(i) is not int or not first <= i < first + 1000000 or i in used:
                 i = next(i for i in range(first, first + 1000000) if i not in used and all(i != x['friend_id'] for x in friends))
             used.add(i); friends[n] = dict(f, friend_id=i)
-        friends = check(friends, CAT, PRESETS + before)['friends']
+        friends = check(friends, CAT, before)['friends']
         p.write(file, json.dumps({'friends': [pack(f) for f in friends]}, ensure_ascii=False, indent=1))
         for name, folder in p.players().items():
             if who in (EVERYONE, name):
@@ -572,7 +564,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply(200, PAGE, 'text/html')
         elif self.path == '/data':
             names = list(p.players())
-            self.reply(200, json.dumps(dict(CAT, presets=PRESETS, random=RANDOM, built=BUILT, frames=FRAMES, me=me, players=names, lists=[me, EVERYONE] + [n for n in names if n != me and may(me, n)], home=p.addresses()[0])).encode())
+            self.reply(200, json.dumps(dict(CAT, random=RANDOM, built=BUILT, frames=FRAMES, me=me, players=names, lists=[me, EVERYONE] + [n for n in names if n != me and may(me, n)], home=p.addresses()[0])).encode())
         elif self.path.startswith('/art/') and self.path.endswith('.png') and urllib.parse.unquote(self.path[5:]) in ART:
             self.reply(200, art.read(ART[urllib.parse.unquote(self.path[5:])]), 'image/png')
         elif self.path.startswith('/builder/%s/' % BUILT):  # the version is in the address: a browser may keep these
@@ -601,6 +593,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 answer = {'friends': save(sent['who'], list(sent['friends']), set(sent['known'])) if self.path == '/save' else load(sent['who'])}
             elif self.path == '/add':
                 save(target(sent['who']), [dict(sent['friend'], friend_id=0)])
+            elif self.path == '/visitors':
+                folder = p.players()[me]
+                with p.locked():
+                    if 'on' in sent:
+                        p.show_visitors(folder, sent['on'] is True)
+                    now = p.visitors(folder)
+                answer = {'on': now['on'], 'friends': [both(unpack(f)) for f in now['friends']]}
             elif self.path == '/unit':
                 answer = {'totals': totals(sent, POWER), 'problem': '', 'fits': suits(sent)}
                 try:
@@ -653,9 +652,9 @@ def presets():
     return [both(f) for f in p.presets()]
 
 
-PRESETS = presets()
 with open(os.path.join(HERE, 'random_friends.json'), encoding='utf-8') as units:
     RANDOM = json.load(units)
+READY = {u['master_id']: u.pop('ex') for u in RANDOM['units']}  # what EX awakening adds, for players.py
 if __name__ == '__main__':
     if sys.argv[1:] == ['--check']:  # self-check: the supplied list passes, broken ones do not
         good = presets()
@@ -664,6 +663,10 @@ if __name__ == '__main__':
         ready = [{'display_name': 'x', 'friend_id': n, 'rank': 200, 'unit': u} for n, u in enumerate(RANDOM['units'], 1)]
         for n in range(0, len(ready), 200):  # every random friend may wear what it has, in both forms, and nothing is taken off
             assert check(ready[n:n + 200], CAT)['friends'] == ready[n:n + 200]
+        assert all(json.dumps(READY[u['master_id']]) == json.dumps(POWER['units'][str(u['master_id'])]['ex']) for u in RANDOM['units'])
+        for u in RANDOM['units']:  # players.py takes units with the same number up to its last two digits for the same one
+            unit = CAT['units'][str(u['master_id'])]
+            assert all((x['name'] == unit['name'] or x['group'] == unit['group']) if int(k) // 100 == u['master_id'] // 100 else x['group'] != unit['group'] for k, x in CAT['units'].items())
         assert len({CAT['units'][str(u['master_id'])]['group'] for u in RANDOM['units']}) == len(ready) > 200 and max(map(len, RANDOM['names'])) <= 40
         for path, bad in ((('display_name',), ' '), (('friend_id',), good[1]['friend_id']), (('unit', 'master_id'), 5), (('unit', 'level'), 999), (('unit', 'level'), True),
                           (('unit', 'equipment'), [1100000268] + [0] * 5), (('unit', 'abilities'), [1, 0, 0, 0]), (('unit', 'vision_card'), 'x'), (('unit', 'esper'), 99)):
@@ -733,17 +736,26 @@ if __name__ == '__main__':
             p.HERE = here = pathlib.Path(folder); p.presets = lambda: shipped; anna = here / 'players/Anna'
             for f in (here, anna):
                 (f / 'data').mkdir(parents=True); (f / 'data/.ready').touch()
-            game = lambda f: [x['friend_id'] for x in json.loads((f / 'data/friends.json').read_text())['friends']]
+            everything = lambda f: [x['friend_id'] for x in json.loads((f / 'data/friends.json').read_text())['friends']]
+            game = lambda f: [i for i in everything(f) if i < p.VISITORS]
             old = pack(dict(good[0], friend_id=p.MINE)); (here / 'data/friends.json').write_text(json.dumps({'friends': [old] + shipped[:3]}))  # saved by an older version
             assert load('Me') == [unpack(old)] == [dict(good[0], friend_id=p.MINE)] and load('Anna') == load(EVERYONE) == []
-            supplied = [f['friend_id'] for f in shipped]
             mine = save('Me', [dict(good[1], friend_id=0)] + load('Me'), {p.MINE})
-            assert [f['friend_id'] for f in mine] == [p.MINE + 1, p.MINE] and game(here) == [p.MINE + 1, p.MINE] + supplied  # the presets stay
+            assert [f['friend_id'] for f in mine] == [p.MINE + 1, p.MINE] and game(here) == [p.MINE + 1, p.MINE]  # without the presets
             save(EVERYONE, [dict(good[2], friend_id=0)])
-            assert game(here) == [p.MINE + 1, p.MINE, p.EVERYONE] + supplied and game(anna) == [p.EVERYONE] + supplied
+            assert game(here) == [p.MINE + 1, p.MINE, p.EVERYONE] and game(anna) == [p.EVERYONE]
             save('Me', [dict(good[3], friend_id=0)])  # what another page adds in the meantime ...
             assert len(save('Me', mine[:1], {f['friend_id'] for f in mine})) == 2 and len(load('Me')) == 2  # ... survives saving here, and what was removed here is gone
-            assert save('Me', [], {f['friend_id'] for f in load('Me')}) == [] and game(here) == [p.EVERYONE] + supplied
+            assert save('Me', [], {f['friend_id'] for f in load('Me')}) == [] and game(here) == [p.EVERYONE]
+            seen, mine = set(), {f['unit']['master_id'] // 100 for f in load(EVERYONE)}
+            for turn in range(60):  # random friends: five on each tab, no unit or name twice, none of the last turn, none that is a friend already, and never an id again
+                now, last = [unpack(f) for f in p.new_visitors(anna)['friends']], seen and units
+                ids, units = {f['friend_id'] for f in now}, {f['unit']['master_id'] // 100 for f in now}
+                assert Counter(i % 10 for i in ids) == dict.fromkeys(range(1, 6), 5) and len(units) == len({f['display_name'] for f in now}) == 25 and not units & (mine | (last or set())) and not ids & seen
+                assert check(now, CAT); seen |= ids
+            p.publish(anna); assert set(everything(anna)) == ids | {p.EVERYONE}
+            p.show_visitors(anna, False); assert everything(anna) == [p.EVERYONE] and p.new_visitors(anna)['friends'] == p.visitors(anna)['friends']
+            p.show_visitors(anna, True); assert set(everything(anna)) == ids | {p.EVERYONE}
             two = json.loads(json.dumps(next(f for f in good if f['unit']['master_id'] == 401014907))); u = two['unit']  # Richt
             assert u['shift'] == {'equipment': u['equipment'], 'abilities': u['abilities']} and shifted(u)['master_id'] == 401014917  # starts with the same gear
             bare = {'equipment': [0] * 6, 'abilities': [0] * 4}

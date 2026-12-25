@@ -1,11 +1,13 @@
 """Who plays here: names, PINs and saves, and the friend lists the game gets. Used by play.py and friends.py."""
-import contextlib, fcntl, hashlib, hmac, json, os, re, secrets, shutil, socket, subprocess, unicodedata
+import contextlib, fcntl, hashlib, hmac, json, os, random, re, secrets, shutil, socket, subprocess, unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+POOL = HERE.parent / 'dashboard/random_friends.json'  # units with their gear and names
 PORT = int(os.environ.get('PORT', 8940))
 MOST = 10  # players; anyone on the network can make a new one
-MINE, EVERYONE = 910000001, 920000001  # where the friend ids of each list start; the presets have 900000103 and up
+MINE, EVERYONE = 910000001, 920000001  # where the friend ids of each list start
+VISITORS = 930000000  # random friends; the last digit of their ids is the tab of the companion screen (1 to 5), see java.h
 
 
 @contextlib.contextmanager
@@ -136,16 +138,64 @@ def own_file(folder):
     return f
 
 
-def presets():
+def presets():  # the friends that come with the game; no longer shown, but old lists may hold them
     return read(HERE / 'assets/rules/friends.json', None)['friends']
 
 
+def pack(f, ex):
+    """The form the game's file needs. Its rules know no second set of gear and no EX awakening, but pass the last slot on as
+    it is, and there the client and friend_field (java.h) read them."""
+    u, slots = f['unit'], lambda ids: '@'.join('%d-%d' % x for x in enumerate(ids, 1))
+    gear, abilities = list(u['equipment']), list(u['abilities'])
+    if 'shift' in u:
+        gear[5], abilities[3] = '%d|%s' % (gear[5], slots(u['shift']['equipment'])), '%d|%s' % (abilities[3], slots(u['shift']['abilities']))
+    if ex:
+        gear[5] = '%s;%d,%s' % (gear[5], ex[0], ','.join(map(str, ex[1])))
+    return dict(f, unit=dict(u, equipment=gear, abilities=abilities))
+
+
+def friends_of(folder):
+    return read(own_file(folder), None)['friends'] + read(everyone_file(), {'friends': []})['friends']
+
+
+def visitors(folder):
+    """The random friends of a player: whether the game shows them, how many there have been, and the 25 of now."""
+    return read(folder / 'data/random-friends.json', None) or new_visitors(folder)
+
+
+def new_visitors(folder):
+    """Five other random friends for each tab, none of them a unit the player has as a friend or just had here."""
+    had = read(folder / 'data/random-friends.json', {'on': True, 'count': 0, 'friends': []})
+    if not had['on']:
+        return had
+    pool, before = read(POOL, None), friends_of(folder) + had['friends']
+    known, names = {f['unit']['master_id'] // 100 for f in before}, {f['display_name'] for f in before}  # // 100: the same unit, whatever its form
+    units = [u for u in pool['units'] if u['master_id'] // 100 not in known]
+    names = [n for n in pool['names'] if n not in names]
+    units = random.sample(units if len(units) >= 25 else pool['units'], 25)
+    names = random.sample(names if len(names) >= 25 else pool['names'], 25)
+    now = []
+    for n, (u, name) in enumerate(zip(units, names)):  # always new ids: the client keeps the vision card of an id it has seen
+        now.append(pack({'display_name': name, 'friend_id': VISITORS + (had['count'] + n) % 1000000 * 10 + n % 5 + 1, 'rank': random.randint(150, 200),
+                         'unit': {k: v for k, v in u.items() if k != 'ex'}}, u['ex']))
+    had = {'on': True, 'count': had['count'] + 25, 'friends': now}
+    write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
+    return had
+
+
+def show_visitors(folder, on):
+    write(folder / 'data/random-friends.json', json.dumps(dict(visitors(folder), on=on), ensure_ascii=False, indent=1))
+    publish(folder)
+
+
 def publish(folder):
-    """Makes the list the game reads: the player's own friends, everyone's, and the presets. A running game picks it up."""
-    found, seen = [], set()
-    for f in read(own_file(folder), None)['friends'] + read(everyone_file(), {'friends': []})['friends'] + presets():
+    """Makes the list the game reads: the player's own friends, everyone's, and the random ones. A running game picks it up."""
+    found, seen, more = [], set(), visitors(folder)
+    for f in friends_of(folder):
         if f['friend_id'] not in seen:
             seen.add(f['friend_id']); found.append(f)
+    if more['on'] or not found:  # the companion screen is never empty
+        found += more['friends']
     text, f = json.dumps({'friends': found}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
     if not f.exists() or f.read_text(encoding='utf-8') != text:
         write(f, text)
@@ -155,3 +205,8 @@ def addresses():  # the .local name stays the same when the router hands out new
     found = [subprocess.run(['ipconfig', 'getifaddr', f'en{i}'], capture_output=True, text=True).stdout.strip() for i in range(10)]
     name = subprocess.run(['scutil', '--get', 'LocalHostName'], capture_output=True, text=True).stdout.strip()
     return [f'http://{h}:{PORT}' for h in [*(ip for ip in found if ip and not ip.startswith('169.254.')), *([name + '.local'] if name else [])]] or [f'http://localhost:{PORT}']
+
+
+if __name__ == '__main__':  # the game runs this after each finished quest (java.h), in the folder of its player
+    with locked():
+        new_visitors(Path.cwd()); publish(Path.cwd())

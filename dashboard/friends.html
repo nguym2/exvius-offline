@@ -79,10 +79,10 @@ dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; 
 @media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-units">Unit search</button><button class="tab" role="tab" id="t-items">Encyclopedia</button><button class="tab" role="tab" id="t-topup">Lapis &amp; tickets</button><button class="tab" id="play" hidden style="margin-left: auto; position: sticky; right: 0; background-color: #020a2c; box-shadow: 0 0 6px 4px #020a2c">Game</button></header>
-<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="preset" class="btn">Copy a preset</button><button id="random" class="btn">5 random friends</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
+<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="random" class="btn">5 random friends</button><button id="visitors" class="btn">Keep a random friend</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
 <main id="main"></main>
 <footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="save" class="btn">Save</button></footer>
-<dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Include JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
+<dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="freshbox"><input type="checkbox" id="fresh"> Show them in the game</label><label id="jpbox"><input type="checkbox" id="jp"> Include JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
 <dialog id="sharing" class="small" aria-labelledby="sharewhat"><form method="dialog"><h2 id="sharewhat"></h2><p id="sharetext"></p><canvas id="qr" role="img" aria-label="QR code of this build"></canvas>
 <label id="linkbox">Link <input id="link" autocomplete="off"></label><label id="textbox">Link or text <textarea id="pasted" spellcheck="false"></textarea></label><button id="toqr" type="button" class="btn">Make a QR code</button><label>Add a copy to</label><div class="row"><select id="to" aria-label="Add a copy to"></select><button id="send" type="button" class="btn">Add</button></div><p id="told" role="status"></p><button class="btn">Close</button></form></dialog>
 <dialog id="half" class="small" aria-labelledby="halfwhat"><form method="dialog"><h2 id="halfwhat"></h2><p id="halftext"></p><p id="halflost"></p><div class="two"><button id="halfcopy" class="btn" value="copy">Copy</button><button class="btn" value="auto">Auto build</button><button class="btn" value="customize">Customize</button><button class="btn red" value="skip">Skip</button></div></form></dialog>
@@ -126,14 +126,14 @@ const jpBox = then => { const i = el('input', { type: 'checkbox', checked: jpOn(
 function pick(title, all, make, filters, sorts, empty, done) {
   $('what').textContent = title; $('q').value = ''; chosen = done; $('none').hidden = !empty
   const options = (id, list) => { $(id).hidden = !list; $(id).replaceChildren(...(list || []).map(([name], i) => el('option', { value: i }, name))) }
-  $('plusbox').hidden = make != unitBox; $('jpbox').hidden = !all.some(([, x]) => x.jp); $('jp').checked = jpOn()
+  $('plusbox').hidden = make != unitBox; $('freshbox').hidden = make != visitorBox; $('jpbox').hidden = !all.some(([, x]) => x.jp); $('jp').checked = jpOn()
   options('kind', filters); options('sort', sorts)
   const show = () => {
     const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), keep = filters && filters[$('kind').value][1] || (() => true), by = sorts?.[$('sort').value][1]
     const list = all.filter(([id, x]) => keep(x) && ($('jp').checked || !x.jp) && words.every(w => `${x.name} ${(x.tags || []).join(' ')} ${x.text || ''} ${id}`.toLowerCase().includes(w))); if (by) list.sort((a, b) => by(b[1]) - by(a[1]))
     fill($('found'), list, ([id, x]) => { const b = make(x, id); b.onclick = () => finish(id); return b })
   }
-  $('q').oninput = $('kind').onchange = $('sort').onchange = $('plus').onchange = show; $('jp').onchange = () => { localStorage.jp = +$('jp').checked; show() }; $('found').className = make == unitBox || make == presetBox ? 'units' : 'slots'; show(); $('picker').showModal(); $('q').focus()
+  $('q').oninput = $('kind').onchange = $('sort').onchange = $('plus').onchange = show; $('jp').onchange = () => { localStorage.jp = +$('jp').checked; show() }; $('found').className = make == unitBox || make == visitorBox ? 'units' : 'slots'; show(); $('picker').showModal(); $('q').focus()
 }
 const finish = id => { $('picker').close(); chosen(id); changed(); draw() }
 $('none').onclick = () => finish(''); $('close').onclick = () => $('picker').close()
@@ -142,7 +142,8 @@ const unitBox = (u, id) => {
   return el('button', {}, sprite(id, 'small'), u.name, el('small', {}, rank(u), s && el('span', { className: 'bs', role: 'img', 'aria-label': says, title: says })))
 }
 
-const presetBox = f => el('button', {}, sprite(f.unit.master_id, 'small'), f.name, el('small', {}, f.text))
+const TABS = ['Favorite', 'Event 1', 'Event 2', 'Nemesis 1', 'Nemesis 2'] // of the companion screen
+const visitorBox = f => el('button', {}, sprite(f.unit.master_id, 'small'), f.name, el('small', {}, f.text))
 
 function pickUnit() {
   // One entry for each unit: its Brave Shift form is a switch on the unit screen, and NV+ stands in for NV where there is one.
@@ -204,7 +205,7 @@ function number(label, value, min, max, set) {
 }
 function drawFriend() {
   $('tools').hidden = !friends.length; $('save').disabled = !dirty
-  if (!friends.length) return $('main').replaceChildren(el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Friends'), el('b', {}, 'This list is empty'))), el('p', {}, 'Add a friend, copy one of the presets and change it, take 5 random ones, or import a build. In the game they come before the presets.')))
+  if (!friends.length) return $('main').replaceChildren(el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Friends'), el('b', {}, 'This list is empty'))), el('p', {}, 'Add a friend, keep a random one from the game, take 5 random ones, or import a build. In the game they come before the presets.')))
   const f = friends[at], u = f.unit, v = current(), x = cat.units[v.master_id], esper = cat.espers[u.esper], card = cat.cards[u.vision_card]
   const name = el('input', { value: f.display_name, maxLength: 40, required: true }); name.oninput = () => { f.display_name = name.value; drawList(); changed() }
   const big = el('button', { className: 'big', onclick: pickUnit }, sprite(v.master_id, 'large'), el('span', { className: 'btn' }, x ? 'Change unit' : 'Choose a unit'))
@@ -409,7 +410,12 @@ for (const v of ['friends', 'units', 'items']) $('t-' + v).onclick = () => { vie
 $('t-topup').onclick = async () => { const n = await refresh(); view = 'topup'; draw(); if (n && !Object.keys(wanted).length) say(`A top-up is waiting for ${gift}. In the game, open the mail from the home screen.`) }
 function insert(f) { let id = 910000001; while (friends.some(x => x.friend_id == id)) id++; f.friend_id = id; friends.unshift(f); at = 0; shown = bs = undefined; $('find').value = ''; draw(); changed(); $('list').scrollTop = 0; $('main').querySelector('input').select() }
 $('add').onclick = () => insert(friend('My friend', 0))
-$('preset').onclick = () => pick('Copy a preset', cat.presets.map((f, i) => [i, { ...f, name: f.display_name, text: cat.units[f.unit.master_id].name }]), presetBox, null, null, false, i => insert(structuredClone(cat.presets[i])))
+$('visitors').onclick = async () => { // the random friends that change after each quest
+  const now = await call('visitors', {}).catch(e => say(e.message, true)); if (!now) return
+  $('fresh').checked = now.on; $('fresh').onchange = () => call('visitors', { on: $('fresh').checked }).then(() => say($('fresh').checked ? 'Random friends are shown in the game' : 'Random friends are no longer shown in the game'), e => { $('fresh').checked = !$('fresh').checked; say(e.message, true) })
+  const tab = f => (f.friend_id - 1) % 10, list = now.friends.sort((a, b) => tab(a) - tab(b))
+  pick('Keep a random friend', list.map((f, i) => [i, { ...f, name: f.display_name, text: `${TABS[tab(f)]} · ${cat.units[f.unit.master_id].name}` }]), visitorBox, [['Every tab', () => true], ...TABS.map((t, n) => [t, f => tab(f) == n])], null, false, i => insert(structuredClone(list[i])))
+}
 $('random').onclick = () => { // units that are not in the list yet, each with its best gear (random_friends.json)
   const group = u => cat.units[u.master_id]?.group, units = new Set(friends.map(f => group(f.unit))), names = new Set(friends.map(f => f.display_name)), any = list => list[Math.floor(Math.random() * list.length)]
   let n = 0; for (; n < 5 && friends.length < 200; n++) {

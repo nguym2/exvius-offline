@@ -141,14 +141,21 @@ The page follows the game's own equip rules, read from the client (`UnitEquipUti
 - a two-handed weapon leaves no room for anything in the other hand, even with Dual Wield
 - gear made for certain units, roles or games stays with them; abilities that allow another gear type count
 
-A unit that breaks a rule cannot be saved. One preset, Aleka Yuki, breaks one, and a copy can be saved only while its unit and gear stay as supplied.
+A unit that breaks a rule cannot be saved.
 Search for `Dual Wield`, `TDW`, `Doublehand`, `TDH` or `Two-handed` to find gear and abilities that do that. Not checked:
 wearing more copies of an ability than the game allows.
 
 There are two kinds of list: each player's own friends (`data/my-friends.json`) and **Everyone's friends**
 (`everyone-friends.json`), which all players see and can change. Only the owner can open other players' lists. The game shows
-your own friends first, then everyone's, then the 39 presets that came with it; `players.py` writes that whole list to
-`data/friends.json`, so do not edit that file. **Copy a preset** adds a copy to change as you like. **5 random friends** adds five
+your own friends first, then everyone's, on the **Favorite** tab; `players.py` writes that whole list to `data/friends.json`, so
+do not edit that file. The presets that came with the game are no longer shown.
+
+**Random friends:** each tab of the companion screen (Favorite, Event 1, Event 2, Nemesis 1, Nemesis 2) also has five random friends,
+different for each player. After every finished quest 25 others take their place, none a unit you have as a friend or just had;
+giving up a quest keeps them. **Keep a random friend** copies one to your own list, and its **Show them in the game** turns them off
+(they stay while you have no other friend). They come from `dashboard/random_friends.json` and are kept in `data/random-friends.json`.
+
+**5 random friends** adds five
 Global Neo Vision units that are not in the list yet, each with strong gear for its role in both forms. If something is wrong with
 the list, the game keeps the last good one and `last-run.log` says why.
 
@@ -181,7 +188,7 @@ Not available here: the app's save export and import, the online raid ranking, w
 - `java.h` answers the calls the game makes to its Java side
 - `web.h` hands the game's web requests to the built-in server
 - `friends.py`, `friends.html` the friend editor and top-up page
-- `random_friends.json` the units, gear and names for **5 random friends**, made ahead of time with
+- `random_friends.json` the units, gear and names of the random friends, made ahead of time with
   [FFBE Equip Reborn](https://github.com/dCurre/ffbe-equip-reborn) (ISC License, Copyright 2017 Lyrgard, 2026 dCurre)
 - `builder/` Auto build, Unit search and Encyclopedia: `engine.js`, `worker.js` and `data.zip` are made from FFBE Equip Reborn
   (with the filter pictures the game has no file for) by `src/make.mjs`, which says how (it needs Node; playing does not). `src/check.mjs` tests them

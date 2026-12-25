@@ -36,6 +36,11 @@ static void slashes(char *s) { for (; *s; s++) if (*s == '.') *s = '/'; }
 #include "text.h"
 #include "window.h"
 #include <removefile.h>
+#include <mach-o/dyld.h>
+#include <crt_externs.h>
+#include <libgen.h>
+#include <spawn.h>
+#include <sys/wait.h>
 static void *sym(const char *name);
 static int java_log, screen_h; static double frame_seconds = 1.0 / 60;
 
@@ -381,6 +386,25 @@ static void support_connect(char *scene) { // stands in for the companion screen
     char *user = ((char *(*)(void))sym("_ZN9UserState6sharedEv"))(); ((void (*)(void *, int))sym("_ZN27GetReinforcementInfoRequest8setTabNoEi"))(r, *(int *)(user + 0xbc));
     scene[0x38c] = 1; ((void (*)(void *, void *))sym("_ZN9GameScene9accessPhpEP11RequestData"))(scene, r); // 1: wait for the answer before showing the list
 }
+// The rules put every friend on the first tab of the companion screen (Favorite). The ids of random friends (players.py) end in
+// the number of their tab, 1 to 5. A friend and its vision card each carry the tab.
+static const char *tab_of(const char *id) { return strlen(id) == 9 && !strncmp(id, "93", 2) ? id + 8 : 0; }
+static int card_field(void *reply, const char *key, const char *value) { // stands in for ReinforcementVisionCardInfoResponse::readParamCommon
+    static int (*read)(void *, const char *, const char *); if (!read) read = sym("_ZN35ReinforcementVisionCardInfoResponse15readParamCommonEPKcS1_");
+    if (!strcmp(key, "m3Wghr1j") && tab_of(value)) read(reply, "Y58ENcB4", tab_of(value));
+    return read(reply, key, value);
+}
+static void *new_visitors(void *x) { // other random friends, seen when the companion screen opens next
+    char me[1024], file[1100]; uint32_t n = sizeof me; pid_t p; if (_NSGetExecutablePath(me, &n)) return 0;
+    snprintf(file, sizeof file, "%s/players.py", dirname(me)); char *args[] = { "python3", "-IB", file, 0 };
+    posix_spawnattr_t a; posix_spawnattr_init(&a); posix_spawnattr_setflags(&a, POSIX_SPAWN_CLOEXEC_DEFAULT); // it must not keep the save's lock or the stream
+    if ((errno = posix_spawn(&p, "/usr/bin/python3", 0, &a, args, *_NSGetEnviron()))) fprintf(stderr, "[friends] no new random friends: %s\n", strerror(errno)); else waitpid(p, 0, 0);
+    return 0;
+}
+static void mission_end(void *request) { // stands in for MissionEndRequest::createBody: a quest was finished
+    ((void (*)(void *))sym("_ZN17MissionEndRequest10createBodyEv"))(request);
+    pthread_t t; if (!pthread_create(&t, 0, new_visitors, 0)) pthread_detach(t);
+}
 // The client can give a friend a second set of gear for the Brave Shift form and an EX awakening level, which shifting needs, but
 // the game's rules have no place for them. friends.py puts the second set behind a | in the last gear and ability slot, where
 // the client looks for it, and ";level,HP,MP,ATK,DEF,MAG,SPR" (what EX awakening adds) at the end of the gear. The fields of a friend come in alphabetical order.
@@ -389,6 +413,7 @@ static int friend_field(void *reply, const char *key, const char *value) { // st
     static __thread int ex[7], def; static int (*read)(void *, const char *, const char *); char b[1024], *end;
     if (!read) read = sym("_ZN21ReinforcementResponse15readParamCommonEPKcS1_"); // looking it up takes a while
     if (!strcmp(key, "3HriTp6B")) memset(ex, 0, sizeof ex); // a new friend
+    if (!strcmp(key, "m3Wghr1j") && tab_of(value)) read(reply, "Y58ENcB4", tab_of(value)); // the id comes after the tab
     if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), ';'))) {
         *end++ = 0; if (sscanf(end, "%d,%d,%d,%d,%d,%d,%d", ex, ex + 1, ex + 2, ex + 3, ex + 4, ex + 5, ex + 6) != 7) memset(ex, 0, sizeof ex);
         char s[64]; snprintf(s, sizeof s, "%d", ex[0]); read(reply, "f8vk4JrD", s);
