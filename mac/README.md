@@ -61,16 +61,9 @@ without a window and without sound here; picture, sound, typing and the game's o
 - The Mac stays awake while someone plays, but not with its lid closed. It must be awake for the page to open.
 - Nothing is encrypted unless you put HTTPS in front (below), so use this only on a network you trust. Do not open it to the internet.
 
-### Your own address with HTTPS
+### HTTPS
 
-Any proxy that keeps the Host header works, as Caddy does. In the Caddyfile, inside the block of the domain:
-
-    @ffbe host ffbe.example.com
-    handle @ffbe {
-        reverse_proxy MAC-NAME:8940
-    }
-
-then reload Caddy. If the name points to the Mac's Tailscale address, only your Tailscale devices can open it.
+Put any reverse proxy that keeps the Host header in front of port 8940.
 
 ## Players and updates
 
@@ -87,29 +80,6 @@ closes the games and switches, which takes a few seconds. If it is cut off, `run
   A place that cannot be found only switches off what needs it (top-ups, or changing friends while the game runs); the page says so.
 - The replaced version stays in `../updates/previous` until the next update. Each backup has the saves as they were before:
   `state` belongs in `data/exvius/`, everything else in `data/`. There is no button to go back.
-
-## A clean copy on another Mac
-
-For a fresh start without any saves. On the new Mac: install Apple's Command Line Tools (`xcode-select --install`) and turn on
-Remote Login (System Settings > General > Sharing). Then, from the folder that holds this one:
-
-    rsync -a --exclude /.git --exclude /upstream export/ NAME@NEW-MAC.local:Exvius/
-
-and in Terminal on the new Mac: `~/Exvius/mac/run.sh web`. It builds itself and asks for the owner's username and PIN. Do this
-once only: repeating it later would put this Mac's version of the game over updates installed there.
-
-## Move to another Mac, with the saves
-
-On the new Mac: install Apple's Command Line Tools (`xcode-select --install`), turn on System Settings > General > Sharing >
-Remote Login, and keep it from sleeping (System Settings > Energy). On this Mac, close the game, the browser host and the friend
-editor, then:
-
-    mac/move.sh NAME@NEW-MAC.local
-
-It copies the game and all saves to `~/Exvius` there (about 20 GB of space and a wired network are best). It can be repeated
-after an interruption. Later it only updates the program and never overwrites saves that have arrived; the game itself is then
-updated on the new Mac. Start it on the new Mac
-in Terminal, not over a remote login, with `~/Exvius/mac/run.sh web`.
 
 ## Friends, lapis and tickets
 
@@ -200,7 +170,6 @@ Not available here: the app's save export and import, the online raid ranking, w
 - `update.py`, `admin.html` updates from the Exvius Offline project, and the owner's page; `installed.json` is the version here
 - `places.h` made by `places.py`: addresses of the few functions of the game that have no name
 - `players.py` players, PINs, and the friend list each game gets
-- `move.sh` copies everything to another Mac
 - `stream.m`, `stream.html` picture, sound, touches, typing and pages in the browser
 - `window.m`, `text.m` the Mac window, mouse, typing, web pages and text drawing
 - `android.h`, `sound.h` packaged files, Linux system calls, graphics, sound

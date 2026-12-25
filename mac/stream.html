@@ -43,7 +43,7 @@ async function connect() { // the host starts the game if it is not running and 
     where = `/user/${encodeURIComponent(a.name)}`; document.title = `Exvius - ${a.name}`; localStorage.owner = a.owner ? 1 : ''
   } catch { say('Cannot reach the Mac. Trying again...'); setTimeout(connect, 2000); return }
   const ws = live = new WebSocket(`${location.protocol.replace('http', 'ws')}//${location.host}${where}/live?${key}`); ws.binaryType = 'arraybuffer'; let last = Promise.resolve()
-  ws.onopen = () => { say(''); show(null) }
+  ws.onopen = () => { say(''); show(null); seen = performance.now(); delay = 0 }
   ws.onmessage = e => {
     const v = new DataView(e.data), kind = v.getUint8(0); bytes += e.data.byteLength
     if (kind == 1) return play(new Int16Array(e.data.slice(1)))
@@ -52,7 +52,8 @@ async function connect() { // the host starts the game if it is not running and 
     last = last.then(async () => { // in order, whichever is unpacked first
       try { const p = await picture; if (p) { draw(p, v, n); p.close() } } catch {}
       if (ws.readyState == 1) ws.send('a')
-      frames++; if (touch > seen) { seen = touch; delays.push(performance.now() - touch) }
+      frames++; if (touch > seen && touch <= performance.now()) { // the first picture can still carry a touch of the device that played before, by its clock
+        seen = touch; delays.push(performance.now() - touch) }
     })
   }
   ws.onclose = e => {
