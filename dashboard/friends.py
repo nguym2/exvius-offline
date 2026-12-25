@@ -756,6 +756,10 @@ if __name__ == '__main__':
             p.publish(anna); assert set(everything(anna)) == ids | {p.EVERYONE}
             p.show_visitors(anna, False); assert everything(anna) == [p.EVERYONE] and p.new_visitors(anna)['friends'] == p.visitors(anna)['friends']
             p.show_visitors(anna, True); assert set(everything(anna)) == ids | {p.EVERYONE}
+            was = p.visitors(anna)['friends'][7]; p.new_visitors(anna)  # a friend request, asked after the quest, and twice
+            for _ in range(2):
+                p.befriend(anna, str(was['friend_id'])); p.publish(anna)
+            assert load('Anna') == [unpack(dict(was, friend_id=p.MINE))] and game(anna) == [p.MINE, p.EVERYONE] and len(p.visitors(anna)['friends']) == 25
             two = json.loads(json.dumps(next(f for f in good if f['unit']['master_id'] == 401014907))); u = two['unit']  # Richt
             assert u['shift'] == {'equipment': u['equipment'], 'abilities': u['abilities']} and shifted(u)['master_id'] == 401014917  # starts with the same gear
             bare = {'equipment': [0] * 6, 'abilities': [0] * 4}

@@ -394,17 +394,32 @@ static int card_field(void *reply, const char *key, const char *value) { // stan
     if (!strcmp(key, "m3Wghr1j") && tab_of(value)) read(reply, "Y58ENcB4", tab_of(value));
     return read(reply, key, value);
 }
-static void *new_visitors(void *x) { // other random friends, seen when the companion screen opens next
+static void friend_add(void *list, void ***friend) { // stands in for FriendUnitInfoList::updateObject: random friends are companions, but not on the friend list
+    uint8_t *id = ((uint8_t *(*)(void *))(*friend)[0x640 / 8])(friend); // ReinforcementInfo::getFriendID, a C++ string
+    if (!tab_of(*id & 1 ? *(char **)(id + 16) : (char *)id + 1)) ((void (*)(void *, void *))sym("_ZN18FriendUnitInfoList12updateObjectEP14FriendUnitInfo"))(list, friend);
+}
+static void *run_players(void *id) { // other random friends, or the one with this id becomes a real friend; seen when the companion screen opens next
     char me[1024], file[1100]; uint32_t n = sizeof me; pid_t p; if (_NSGetExecutablePath(me, &n)) return 0;
-    snprintf(file, sizeof file, "%s/players.py", dirname(me)); char *args[] = { "python3", "-IB", file, 0 };
+    snprintf(file, sizeof file, "%s/players.py", dirname(me)); char *args[] = { "python3", "-IB", file, id, 0 };
     posix_spawnattr_t a; posix_spawnattr_init(&a); posix_spawnattr_setflags(&a, POSIX_SPAWN_CLOEXEC_DEFAULT); // it must not keep the save's lock or the stream
-    if ((errno = posix_spawn(&p, "/usr/bin/python3", 0, &a, args, *_NSGetEnviron()))) fprintf(stderr, "[friends] no new random friends: %s\n", strerror(errno)); else waitpid(p, 0, 0);
-    return 0;
+    if ((errno = posix_spawn(&p, "/usr/bin/python3", 0, &a, args, *_NSGetEnviron()))) fprintf(stderr, "[friends] the list was not changed: %s\n", strerror(errno)); else waitpid(p, 0, 0);
+    free(id); return 0;
 }
 static void mission_end(void *request) { // stands in for MissionEndRequest::createBody: a quest was finished
     ((void (*)(void *))sym("_ZN17MissionEndRequest10createBodyEv"))(request);
-    pthread_t t; if (!pthread_create(&t, 0, new_visitors, 0)) pthread_detach(t);
+    pthread_t t; if (!pthread_create(&t, 0, run_players, 0)) pthread_detach(t);
 }
+// A friend request to a random friend makes it a real one (players.py). The game's rules must not see it: from the first request
+// on, the save has a fixed list of who is a friend, and whoever comes later never is. They get a request for the friend list instead.
+static const char *asked(uint8_t *request) { const char *id = request[0x30] & 1 ? *(char **)(request + 0x40) : (char *)request + 0x31; return tab_of(id) ? id : 0; } // a C++ string at 0x30
+static void friend_request(uint8_t *request) { // stands in for FriendRequest::createBody, and the next three for what names the request
+    const char *id = asked(request); pthread_t t;
+    ((void (*)(void *))sym(id ? "_ZN17FriendListRequest10createBodyEv" : "_ZN13FriendRequest10createBodyEv"))(request);
+    if (id && !pthread_create(&t, 0, run_players, strdup(id))) pthread_detach(t);
+}
+static void *friend_request_id(uint8_t *request) { return ((void *(*)(void *))sym(asked(request) ? "_ZN17FriendListRequest12getRequestIDEv" : "_ZN13FriendRequest12getRequestIDEv"))(request); }
+static void *friend_request_key(uint8_t *request) { return ((void *(*)(void *))sym(asked(request) ? "_ZN17FriendListRequest12getEncodeKeyEv" : "_ZN13FriendRequest12getEncodeKeyEv"))(request); }
+static void *friend_request_url(uint8_t *request) { return ((void *(*)(void *))sym(asked(request) ? "_ZN17FriendListRequest6getUrlEv" : "_ZN13FriendRequest6getUrlEv"))(request); }
 // The client can give a friend a second set of gear for the Brave Shift form and an EX awakening level, which shifting needs, but
 // the game's rules have no place for them. friends.py puts the second set behind a | in the last gear and ability slot, where
 // the client looks for it, and ";level,HP,MP,ATK,DEF,MAG,SPR" (what EX awakening adds) at the end of the gear. The fields of a friend come in alphabetical order.

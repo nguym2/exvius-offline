@@ -152,7 +152,7 @@ do not edit that file. The presets that came with the game are no longer shown.
 
 **Random friends:** each tab of the companion screen (Favorite, Event 1, Event 2, Nemesis 1, Nemesis 2) also has five random friends,
 different for each player. After every finished quest 25 others take their place, none a unit you have as a friend or just had;
-giving up a quest keeps them. **Keep a random friend** copies one to your own list, and its **Show them in the game** turns them off
+giving up a quest keeps them. In the game they have no FRIEND label, and **Friend Requests** after the quest adds one to your own list. **Keep a random friend** copies one to your own list, and its **Show them in the game** turns them off
 (they stay while you have no other friend). They come from `dashboard/random_friends.json` and are kept in `data/random-friends.json`.
 
 **5 random friends** adds five

@@ -1,5 +1,5 @@
 """Who plays here: names, PINs and saves, and the friend lists the game gets. Used by play.py and friends.py."""
-import contextlib, fcntl, hashlib, hmac, json, os, random, re, secrets, shutil, socket, subprocess, unicodedata
+import contextlib, fcntl, hashlib, hmac, json, os, random, re, secrets, shutil, socket, subprocess, sys, unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -178,9 +178,23 @@ def new_visitors(folder):
     for n, (u, name) in enumerate(zip(units, names)):  # always new ids: the client keeps the vision card of an id it has seen
         now.append(pack({'display_name': name, 'friend_id': VISITORS + (had['count'] + n) % 1000000 * 10 + n % 5 + 1, 'rank': random.randint(150, 200),
                          'unit': {k: v for k, v in u.items() if k != 'ex'}}, u['ex']))
-    had = {'on': True, 'count': had['count'] + 25, 'friends': now}
+    had = {'on': True, 'count': had['count'] + 25, 'friends': now, 'last': had['friends']}
     write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
     return had
+
+
+def befriend(folder, asked):
+    """A friend request in the game: that random friend becomes one of the player's own. It is mostly asked right after the
+    quest, when the others have already come."""
+    had, mine = visitors(folder), read(own_file(folder), None)['friends']
+    f = next((f for f in had['friends'] + had.get('last', []) if str(f['friend_id']) == asked), None)
+    if not f or len(mine) >= 200:  # as many as friends.py allows
+        return print('[friends] this random friend could not be added', file=sys.stderr)
+    used = {x['friend_id'] for x in mine}
+    write(folder / 'data/my-friends.json', json.dumps({'friends': [dict(f, friend_id=next(i for i in range(MINE, EVERYONE) if i not in used))] + mine}, ensure_ascii=False, indent=1))
+    for x in ('friends', 'last'):  # asking twice adds it once
+        had[x] = [v for v in had.get(x, []) if v is not f]
+    write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
 
 
 def show_visitors(folder, on):
@@ -207,6 +221,7 @@ def addresses():  # the .local name stays the same when the router hands out new
     return [f'http://{h}:{PORT}' for h in [*(ip for ip in found if ip and not ip.startswith('169.254.')), *([name + '.local'] if name else [])]] or [f'http://localhost:{PORT}']
 
 
-if __name__ == '__main__':  # the game runs this after each finished quest (java.h), in the folder of its player
+if __name__ == '__main__':  # the game runs this in the folder of its player (java.h): after a finished quest, or with the id of a friend request
     with locked():
-        new_visitors(Path.cwd()); publish(Path.cwd())
+        befriend(Path.cwd(), sys.argv[1]) if sys.argv[1:] else new_visitors(Path.cwd())
+        publish(Path.cwd())

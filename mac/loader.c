@@ -305,7 +305,12 @@ static uint64_t resolve(uint32_t i) {
     if (!strcmp(strtab + s->name, "_ZN12MailTopScene11initConnectEv")) return (uint64_t)mail_connect;
     if (!strcmp(strtab + s->name, "_ZN21ReinforcementResponse15readParamCommonEPKcS1_")) return (uint64_t)friend_field;
     if (!strcmp(strtab + s->name, "_ZN35ReinforcementVisionCardInfoResponse15readParamCommonEPKcS1_")) return (uint64_t)card_field;
+    if (!strcmp(strtab + s->name, "_ZN18FriendUnitInfoList12updateObjectEP14FriendUnitInfo")) return (uint64_t)friend_add;
     if (!strcmp(strtab + s->name, "_ZN17MissionEndRequest10createBodyEv")) return (uint64_t)mission_end;
+    if (!strcmp(strtab + s->name, "_ZN13FriendRequest10createBodyEv")) return (uint64_t)friend_request;
+    if (!strcmp(strtab + s->name, "_ZN13FriendRequest12getRequestIDEv")) return (uint64_t)friend_request_id;
+    if (!strcmp(strtab + s->name, "_ZN13FriendRequest12getEncodeKeyEv")) return (uint64_t)friend_request_key;
+    if (!strcmp(strtab + s->name, "_ZN13FriendRequest6getUrlEv")) return (uint64_t)friend_request_url;
     return s->shndx ? (uint64_t)base + s->value : (uint64_t)import(strtab + s->name, s->info >> 4 == 2);
 }
 
