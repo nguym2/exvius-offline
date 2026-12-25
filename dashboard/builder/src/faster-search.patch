@@ -1,0 +1,774 @@
+diff --git a/src/core/builder/build-optimizer.ts b/src/core/builder/build-optimizer.ts
+index bb2984e7..973775f4 100644
+--- a/src/core/builder/build-optimizer.ts
++++ b/src/core/builder/build-optimizer.ts
+@@ -15,10 +15,10 @@ import type { UnitBuild } from './unit-build.js';
+ import type { EnemyStats } from './enemy-stats.js';
+ import { calculateBuildValueWithFormula } from './damage-calculation.js';
+ import { EsperTreeComparator } from './esper-tree-comparator.js';
+-import { addToStat } from './item-combination.js';
+-import { areConditionOK, findBestItemVersion } from './item-conditions.js';
++import { addToStat, applyEnhancements } from './item-combination.js';
++import { areConditionOK, findBestItemVersion, isApplicable } from './item-conditions.js';
+ import { ItemPool } from './item-pool.js';
+-import { growsWithItems, optimisticItem, poolItems } from './upper-bound.js';
++import { growsWithItems, optimisticItem, poolItems, poolItemsLeft } from './upper-bound.js';
+ import { isTwoHanded } from './item-values.js';
+ import { calculateStatValue } from './stat-calculation.js';
+ import { baseStats, elementList } from '../constants/base-lists.js';
+@@ -26,6 +26,8 @@ import { typeList, weaponList } from '../constants/item-types.js';
+ import { getSkillIds } from '../formula/formula-queries.js';
+ import { jsonCopy } from '../json-copy.js';
+ 
++const MOST_FRUITLESS_DIVES = 20;
++
+ export class BuildOptimizer {
+   itemEnchantments: ItemEnchantments | null;
+   allItemVersions!: Record<string, BuildItem[]>;
+@@ -56,6 +58,23 @@ export class BuildOptimizer {
+   valueToBeat = -Infinity;
+   /** The first slot where a branch can be skipped in this combination, Infinity: none. */
+   firstCutSlot = Infinity;
++  /** For each pinned slot whose version depends on the build: an item at least as good as every version of it. */
++  pinnedBounds: Slot[] = [];
++  /** A quick first search is running: only the most promising item of each slot is tried, for a value to beat (`dive`). */
++  diving = false;
++  divedValue = -Infinity;
++  /** Dives in a row that found nothing better. */
++  fruitlessDives = 0;
++  /** The item pools already made for the current data, by what decides their content (`selectItems`). */
++  pools = new Map<string, { pool: ItemPool; available: [ItemEntry, number][] }>();
++  poolsOf: unknown[] = [];
++  conditionalByType: Record<string, { owned: ItemEntry[]; notOwned: ItemEntry[] }> = {};
++  idsByType: Record<string, Set<string | undefined>> = {};
++  optimisticExAbility: Slot = null;
++  exAbilitiesOf: ItemEntry[] | null = null;
++  /** The vision card and the esper that last kept a branch alive: tried first by the next `canBeat`. */
++  lastCard = 0;
++  lastEsper = 0;
+ 
+   constructor(
+     allItemVersions: Record<string, BuildItem[]>,
+@@ -72,6 +91,8 @@ export class BuildOptimizer {
+ 
+   set unitBuild(unitBuild: UnitBuild) {
+     this._unitBuild = unitBuild;
++    this.poolsOf = [];
++    this.fruitlessDives = 0;
+     this.desirableElements = [];
+     this.desirableItemIds = [];
+     for (var index = 0, len = this._unitBuild.unit!.skills.length; index < len; index++) {
+@@ -190,6 +211,9 @@ export class BuildOptimizer {
+         );
+         continue;
+       }
++      if (this.firstCutSlot !== Infinity) {
++        this.dive(build, typeCombinations[index], dataWithdConditionItems);
++      }
+       this.findBestBuildForCombination(
+         0,
+         build,
+@@ -224,11 +248,17 @@ export class BuildOptimizer {
+    * The first slot where `upperBound` may skip a branch: from the head (the weapons and their element passives are set),
+    * below the split slot (the parts count its nodes in search order: a part that skipped some above it would count
+    * others). None when the bound is not sure: a formula whose value can drop when an item gets better
+-   * (`growsWithItems`), a pinned item whose version depends on the build (`findBestItemVersion`).
++   * (`growsWithItems`), a pinned weapon whose elements or variance depend on the build (`pinnedBound`).
+    */
+   findFirstCutSlot(fixedItems: Slot[]): number {
+     if (!this.useUpperBound || !growsWithItems(this._unitBuild.formula!)) return Infinity;
+-    for (let slot = 0; slot <= VISION_CARD_SLOT; slot++) if (this.needsBestVersion(fixedItems[slot])) return Infinity;
++    this.pinnedBounds = [];
++    for (let slot = 0; slot <= VISION_CARD_SLOT; slot++) {
++      if (!this.needsBestVersion(fixedItems[slot])) continue;
++      const bound = this.pinnedBound(fixedItems[slot]!, slot);
++      if (!bound) return Infinity;
++      this.pinnedBounds[slot] = bound;
++    }
+     return Math.max(3, this.parts > 1 ? this.splitSlot + 1 : 0);
+   }
+ 
+@@ -243,6 +273,28 @@ export class BuildOptimizer {
+     );
+   }
+ 
++  /**
++   * An item at least as good as every version `findBestItemVersion` can choose for a pinned item (or the item without
++   * its bonuses, when its conditions are not met). Null for a weapon when that would change more than bonuses: the
++   * value does not always grow with its elements and variance.
++   */
++  pinnedBound(fixedItem: BuildItem, slot: number): Slot {
++    const all = this.allItemVersions[fixedItem.id!] ?? [fixedItem];
++    const versions = all
++      .filter((version) => isApplicable(version, this._unitBuild.unit!))
++      .map((version) =>
++        this.allItemVersions[fixedItem.id!] && fixedItem.enhancements
++          ? applyEnhancements(version, fixedItem.enhancements, this.itemEnchantments)
++          : version,
++      );
++    if (slot < 2) {
++      const kind = (item: BuildItem) => JSON.stringify([item.type, item.element, item.special, item.damageVariance]);
++      const always = versions.some((version) => !version.equipedConditions);
++      if (!always || versions.some((version) => kind(version) !== kind(versions[0]))) return null;
++    }
++    return Object.assign(optimisticItem(versions, fixedItem.type!), { id: fixedItem.id, name: fixedItem.name });
++  }
++
+   /** The best value so far, of this worker or of another one; -Infinity: none yet. */
+   bestValue(): number {
+     const own = (this._unitBuild.buildValue as GoalValues | undefined)?.[this.goalVariation];
+@@ -253,7 +305,7 @@ export class BuildOptimizer {
+    * At least the value of every build of the branch (slots before `index` set): the free slots hold the optimistic
+    * item of their pool, the item based passives are on when their items can still be equipped, and the vision cards
+    * and espers are tried one by one (an optimistic one would be far above the real ones). -Infinity: no build of the
+-   * branch meets the goal's condition.
++   * branch meets the goal's condition. With `best`: stops as soon as a value reaches it, which is all `canBeat` asks.
+    */
+   upperBound(
+     index: number,
+@@ -263,6 +315,8 @@ export class BuildOptimizer {
+     fixedItems: Slot[],
+     elementBasedSkills: Slot[],
+     itemBasedSkills: Slot[],
++    best = Infinity,
++    tried: number[] = [],
+   ): number {
+     const optimistic = build.slice(0, EQUIPPED_SLOT_COUNT);
+     const possible = build.slice(0, index); // what can be equipped in the branch
+@@ -272,9 +326,18 @@ export class BuildOptimizer {
+         optimistic[slot] = fixedItems[slot];
+         possible.push(fixedItems[slot]);
+       } else if (type && dataWithConditionItems[type]) {
+-        const pool = poolItems(dataWithConditionItems[type], type);
+-        optimistic[slot] = pool.optimistic;
++        // the slots that share this pool follow one another
++        let next = slot + 1;
++        while (next < VISION_CARD_SLOT && typeCombination[next] === type) next++;
++        const free = [slot];
++        for (let other = slot + 1; other < next; other++) {
++          if (fixedItems[other]) possible.push((optimistic[other] = fixedItems[other]));
++          else free.push(other);
++        }
++        const pool = poolItemsLeft(dataWithConditionItems[type], type, slot === index ? tried : [], free.length);
++        free.forEach((other, i) => (optimistic[other] = pool.optimistic[i]));
+         possible.push(...pool.items);
++        slot = next - 1;
+       } else {
+         optimistic[slot] = null;
+       }
+@@ -286,9 +349,15 @@ export class BuildOptimizer {
+       const pool = poolItems(dataWithConditionItems[cardType], cardType).items.filter((card) => !card?.placeHolder);
+       if (pool.length) cards = pool;
+     }
++    for (const slot in this.pinnedBounds) if (+slot < VISION_CARD_SLOT) optimistic[slot] = this.pinnedBounds[slot];
++    if (this.pinnedBounds[VISION_CARD_SLOT]) cards = [this.pinnedBounds[VISION_CARD_SLOT]];
+     possible.push(...cards);
+     const exAbilities = this.exAbilitiesToTry(fixedItems);
+-    optimistic[EX_ABILITY_SLOT] = exAbilities.length > 1 ? optimisticItem(exAbilities, 'materia') : exAbilities[0];
++    if (exAbilities.length > 1 && this.exAbilitiesOf !== this.dataByType.exAbility) {
++      this.exAbilitiesOf = this.dataByType.exAbility;
++      this.optimisticExAbility = optimisticItem(exAbilities, 'materia');
++    }
++    optimistic[EX_ABILITY_SLOT] = exAbilities.length > 1 ? this.optimisticExAbility : exAbilities[0];
+     possible.push(...exAbilities);
+ 
+     // the passives: the unit's, the element based ones of the weapons, the item based ones that can be on
+@@ -302,25 +371,62 @@ export class BuildOptimizer {
+       : this.selectedEspers.length > 0
+         ? this.selectedEspers
+         : [null];
+-    let bound = -Infinity;
+-    for (const card of cards) {
++    const valueWith = (card: Slot, esper: Slot): number => {
+       optimistic[VISION_CARD_SLOT] = card;
+-      for (const esper of espers) {
+-        optimistic[ESPER_SLOT] = esper;
+-        const value = calculateBuildValueWithFormula(
+-          optimistic,
+-          this._unitBuild,
+-          this.enemyStats,
+-          this._unitBuild.formula!,
+-          this.goalVariation,
+-        );
+-        // a condition the optimistic build misses: every build of the branch misses it (-1)
+-        if (value != -1 && value != null) bound = Math.max(bound, value[this.goalVariation]);
++      optimistic[ESPER_SLOT] = esper;
++      const value = calculateBuildValueWithFormula(
++        optimistic,
++        this._unitBuild,
++        this.enemyStats,
++        this._unitBuild.formula!,
++        this.goalVariation,
++      );
++      // a condition the optimistic build misses: every build of the branch misses it (-1)
++      return value != -1 && value != null ? value[this.goalVariation] : -Infinity;
++    };
++    if (best < Infinity) {
++      // most branches fail with one card better than all of them: no need to try the cards one by one
++      if (cards.length > 1) {
++        const card = poolItems(dataWithConditionItems[cardType!], cardType!).optimistic;
++        const loose = Math.max(...espers.map((esper) => valueWith(card, esper)));
++        if (loose < best) return loose;
++        if (index >= VISION_CARD_SLOT) return loose; // the next step tries the real cards anyway
++      }
++      const value = valueWith(cards[this.lastCard] ?? cards[0], espers[this.lastEsper] ?? espers[0]);
++      if (value >= best) return value;
++    }
++    let bound = -Infinity;
++    for (let c = 0; c < cards.length; c++) {
++      for (let e = 0; e < espers.length; e++) {
++        bound = Math.max(bound, valueWith(cards[c], espers[e]));
++        if (bound >= best) {
++          this.lastCard = c;
++          this.lastEsper = e;
++          return bound;
++        }
+       }
+     }
+     return bound;
+   }
+ 
++  /**
++   * A quick first search that follows only the item with the highest upper bound in each slot. Its value is reached by
++   * a build of this combination, so the full search may skip everything below it from the start.
++   */
++  dive(build: Slot[], { combination, fixedItems }: TypeCombination, pools: Record<string, ItemPool>) {
++    if (this.fruitlessDives >= MOST_FRUITLESS_DIVES) return;
++    const skills: [Slot[], Slot[]] = [this.getElementBasedSkills(), this.getItemBasedSkills()];
++    const best = this.bestValue();
++    if (best > -Infinity && this.upperBound(0, build, combination, pools, fixedItems, ...skills, best) < best) return;
++    this.diving = true;
++    this.divedValue = -Infinity;
++    this.findBestBuildForCombination(0, build.slice(), combination, pools, fixedItems, ...skills);
++    this.diving = false;
++    this.fruitlessDives = this.divedValue > best ? 0 : this.fruitlessDives + 1;
++    // a little less: the same items in another order can differ in the last digit
++    this.valueToBeat = Math.max(this.valueToBeat, this.divedValue - Math.abs(this.divedValue) * 1e-9);
++  }
++
+   selectEspers(alreadyUsedEspers: (string | undefined)[], enemyStats: EnemyStats, typeCombination: (string | null)[]) {
+     var selectedEspers: BuildItem[] = [];
+     let espersToUse: Record<string, BuildItem> = {};
+@@ -328,15 +434,13 @@ export class BuildOptimizer {
+       let e = this.espers[name];
+       if (e.conditional && e.conditional.some((c) => typeCombination.includes(c.equipedCondition))) {
+         e = jsonCopy(e);
+-        e.conditional!
+-          .filter((c) => typeCombination.includes(c.equipedCondition))
+-          .forEach((c) => {
+-            baseStats.forEach((s) => {
+-              if (c[`${s}%`]) {
+-                addToStat(e, s + '%', c[`${s}%`]!);
+-              }
+-            });
++        e.conditional!.filter((c) => typeCombination.includes(c.equipedCondition)).forEach((c) => {
++          baseStats.forEach((s) => {
++            if (c[`${s}%`]) {
++              addToStat(e, s + '%', c[`${s}%`]!);
++            }
+           });
++        });
+       }
+       espersToUse[name] = e;
+     });
+@@ -351,8 +455,8 @@ export class BuildOptimizer {
+         selectedEspers.push(keptEsperRoot.children[index].esper!);
+       }
+     }
+-    this._unitBuild.unit!.skills
+-      .filter(
++    this._unitBuild
++      .unit!.skills.filter(
+         (skill: BuildItem) =>
+           skill.esperStatsBonus && Object.keys(skill.esperStatsBonus).some((esper) => esper != 'all'),
+       )
+@@ -401,51 +505,19 @@ export class BuildOptimizer {
+     forcedItemIds: (string | undefined)[],
+     dataWithCondition: ItemEntry[],
+   ) {
+-    const forcedItems = new Set(forcedItemIds);
+-    var itemsOfType = this.dataByType[type];
+-    var dataWithoutConditionIds = new Set();
+-    for (var index = itemsOfType.length; index--;) {
+-      if (!dataWithoutConditionIds.has(itemsOfType[index].item.id)) {
+-        dataWithoutConditionIds.add(itemsOfType[index].item.id);
+-      }
++    const data = [this.dataByType, dataWithCondition, this.enemyStats, this._unitBuild.formula];
++    if (data.some((part, i) => part !== this.poolsOf[i])) {
++      this.poolsOf = data;
++      this.pools.clear();
++      this.conditionalByType = this.preprocessDataWithCondition();
++      this.idsByType = {};
+     }
+-    var tempResult = itemsOfType.slice();
+-    var dataWithConditionKeyAlreadyAddedOwned = new Set<string>();
+-    var dataWithConditionKeyAlreadyAddedNotOwned = new Set<string>();
+-
+-    // Preprocess the dataWithCondition array
+-    var preprocessedDataWithCondition = this.preprocessDataWithCondition();
+-    var dataWithConditionForType = preprocessedDataWithCondition[type] || { owned: [], notOwned: [] };
+-
+-    const addMatchingEntries = (entries: ItemEntry[], alreadyAdded: Set<string>) => {
+-      for (var index = 0, len = entries.length; index < len; index++) {
+-        var entry = entries[index];
+-        var item = entry.item;
+-        var allFound = true;
+-        for (var conditionIndex in item.equipedConditions) {
+-          let condition = item.equipedConditions![conditionIndex as unknown as number];
+-          if (!typeCombination.includes(condition as string)) {
+-            allFound = false;
+-            break;
+-          }
+-        }
+-        if (allFound) {
+-          if (dataWithoutConditionIds && dataWithoutConditionIds.has(entry.item.id)) {
+-            for (var alreadyAddedIndex = tempResult.length; alreadyAddedIndex--;) {
+-              if (tempResult[alreadyAddedIndex].item.id == entry.item.id) {
+-                tempResult.splice(alreadyAddedIndex, 1);
+-                break;
+-              }
+-            }
+-          }
+-
+-          tempResult.push(entry);
+-          alreadyAdded.add(item.id!);
+-        }
+-      }
+-    };
+-    addMatchingEntries(dataWithConditionForType.owned, dataWithConditionKeyAlreadyAddedOwned);
+-    addMatchingEntries(dataWithConditionForType.notOwned, dataWithConditionKeyAlreadyAddedNotOwned);
++    const conditional = this.conditionalByType[type] || { owned: [], notOwned: [] };
++    const matches = (entry: ItemEntry) =>
++      Object.values(entry.item.equipedConditions ?? []).every((condition) =>
++        typeCombination.includes(condition as string),
++      );
++    const matching = [...conditional.owned, ...conditional.notOwned].filter(matches);
+ 
+     var numberNeeded = 0;
+     for (var slotIndex = typeCombination.length; slotIndex--;) {
+@@ -460,6 +532,38 @@ export class BuildOptimizer {
+       weaponList.includes(typeCombination[0]) &&
+       weaponList.includes(typeCombination[1])
+     );
++    // ignore 2 handed weapon if we are in a DW build, or a weapon was already fixed
++    const oneHandedOnly =
++      weaponList.includes(type) &&
++      !!(typeCombination[1] || this._unitBuild.fixedItems[0] || this._unitBuild.fixedItems[1]);
++    this.idsByType[type] ??= new Set(
++      [...this.dataByType[type], ...conditional.owned, ...conditional.notOwned].map((entry) => entry.item.id),
++    );
++    const forcedItems = new Set(forcedItemIds.filter((id) => this.idsByType[type].has(id)));
++    const numbers = [...conditional.owned, ...conditional.notOwned].flatMap((entry, i) => (matches(entry) ? [i] : []));
++    const key = [
++      type,
++      numberNeeded,
++      includeSingleWielding,
++      includeDualWielding,
++      oneHandedOnly,
++      [...forcedItems].sort(),
++      numbers,
++    ].join('|');
++    const made = this.pools.get(key);
++    if (made) {
++      // the pools share their entries: the last pool made or used may have left other numbers in them
++      for (const [entry, available] of made.available) entry.currentAvailable = entry.fixedAvailable = available;
++      return made.pool;
++    }
++
++    var tempResult = this.dataByType[type].slice();
++    for (const entry of matching) {
++      let other = tempResult.length - 1;
++      while (other >= 0 && tempResult[other].item.id != entry.item.id) other--;
++      if (other >= 0 && this.dataByType[type].some((e) => e.item.id == entry.item.id)) tempResult.splice(other, 1);
++      tempResult.push(entry);
++    }
+     var skillsIds = getSkillIds(this._unitBuild.formula!) || [];
+     var itemPool = new ItemPool(
+       numberNeeded,
+@@ -474,13 +578,7 @@ export class BuildOptimizer {
+     );
+     for (var i = tempResult.length; i--;) {
+       var entry = tempResult[i];
+-      if (
+-        weaponList.includes(type) &&
+-        (typeCombination[1] || this._unitBuild.fixedItems[0] || this._unitBuild.fixedItems[1]) &&
+-        isTwoHanded(entry.item)
+-      ) {
+-        continue; // ignore 2 handed weapon if we are in a DW build, or a weapon was already fixed
+-      }
++      if (oneHandedOnly && isTwoHanded(entry.item)) continue;
+       let available = entry.available;
+       if (forcedItems.has(entry.item.id)) {
+         available--;
+@@ -492,8 +590,8 @@ export class BuildOptimizer {
+     }
+ 
+     itemPool.prepare();
+-    /*var resultTree =  ItemTreeComparator.sort(tempResult, numberNeeded, this._unitBuild, this.enemyStats, this.desirableElements, this.desirableItemIds, typeCombination, includeSingleWielding, includeDualWielding);
+-        return resultTree;*/
++    const available = itemPool.getEntries().map((entry): [ItemEntry, number] => [entry, entry.fixedAvailable!]);
++    this.pools.set(key, { pool: itemPool, available });
+     return itemPool;
+   }
+ 
+@@ -561,7 +659,7 @@ export class BuildOptimizer {
+     alreadyTriedGroupIds: number[] = [],
+   ) {
+     // no build of this branch can beat the best one (strictly: an equal value could still win with more free slots or HP)
+-    if (index >= this.firstCutSlot && index < VISION_CARD_SLOT) {
++    if (!this.diving && index >= this.firstCutSlot) {
+       const best = this.bestValue();
+       if (
+         best > -Infinity &&
+@@ -573,6 +671,8 @@ export class BuildOptimizer {
+           fixedItems,
+           elementBasedSkills,
+           itemBasedSkills,
++          best,
++          index === 5 || (index > MATERIA_SLOTS[0] && index < VISION_CARD_SLOT) ? alreadyTriedGroupIds : [],
+         ) < best
+       ) {
+         return;
+@@ -656,10 +756,24 @@ export class BuildOptimizer {
+       if (typeCombination[index]) {
+         let itemPool = dataWithConditionItems[typeCombination[index]];
+         var foundAnItem = false;
++        const only =
++          this.diving && index < VISION_CARD_SLOT
++            ? this.mostPromising(
++                index,
++                build,
++                typeCombination,
++                dataWithConditionItems,
++                fixedItems,
++                elementBasedSkills,
++                itemBasedSkills,
++                alreadyTriedGroupIds,
++              )
++            : -1;
+         for (var i = itemPool.keptItems.length; i--;) {
++          if (only >= 0 && i !== only) continue;
+           if (itemPool.keptItems[i].active && !alreadyTriedGroupIds.includes(itemPool.keptItems[i].id)) {
+             foundAnItem = true;
+-            if (!this.isMyNode(index)) {
++            if (!this.diving && !this.isMyNode(index)) {
+               alreadyTriedGroupIds.push(itemPool.keptItems[i].id); // as if tried: the deeper slots skip it the same
+               continue;
+             }
+@@ -680,7 +794,7 @@ export class BuildOptimizer {
+           }
+         }
+ 
+-        if (!foundAnItem && this.isMyNode(index)) {
++        if (!foundAnItem && (this.diving || this.isMyNode(index))) {
+           this.tryItem(
+             index,
+             build,
+@@ -716,6 +830,43 @@ export class BuildOptimizer {
+     }
+   }
+ 
++  /** The number of the pool group whose item gives the branch the highest upper bound (-1: none left). */
++  mostPromising(
++    index: number,
++    build: Slot[],
++    typeCombination: (string | null)[],
++    dataWithConditionItems: Record<string, ItemPool>,
++    fixedItems: Slot[],
++    elementBasedSkills: Slot[],
++    itemBasedSkills: Slot[],
++    alreadyTriedGroupIds: number[],
++  ): number {
++    const pool = dataWithConditionItems[typeCombination[index]!];
++    let found = -1;
++    let highest = -Infinity;
++    for (let i = pool.keptItems.length; i--;) {
++      const group = pool.keptItems[i];
++      if (!group.active || alreadyTriedGroupIds.includes(group.id)) continue;
++      const item = group.equivalents[group.currentEquivalent].item;
++      if (index == 0 && isTwoHanded(item) && typeCombination[1]) continue;
++      build[index] = item;
++      const bound = this.upperBound(
++        index + 1,
++        build,
++        typeCombination,
++        dataWithConditionItems,
++        fixedItems,
++        elementBasedSkills,
++        itemBasedSkills,
++      );
++      if (found < 0 || bound > highest) {
++        found = i;
++        highest = bound;
++      }
++    }
++    return found;
++  }
++
+   tryItem(
+     index: number,
+     build: Slot[],
+@@ -812,11 +963,12 @@ export class BuildOptimizer {
+       this._unitBuild.formula!,
+       this.goalVariation,
+     );
++    if (this.diving) {
++      if (value != -1 && value != null) this.divedValue = Math.max(this.divedValue, value[this.goalVariation]);
++      return;
++    }
+     const kept = this._unitBuild.buildValue as GoalValues;
+-    if (
+-      (value != -1 && kept[this.goalVariation] == -1) ||
+-      value[this.goalVariation] > kept[this.goalVariation]
+-    ) {
++    if ((value != -1 && kept[this.goalVariation] == -1) || value[this.goalVariation] > kept[this.goalVariation]) {
+       const trial = build.slice(); // the slots freed stay out of the build the search goes on with
+       var slotsRemoved = this.tryLessSlots(trial, value, this._unitBuild.fixedItems, fixedItems);
+ 
+diff --git a/src/core/builder/damage/damage-helpers.ts b/src/core/builder/damage/damage-helpers.ts
+index c4540dd3..0a7d8b1e 100644
+--- a/src/core/builder/damage/damage-helpers.ts
++++ b/src/core/builder/damage/damage-helpers.ts
+@@ -1,4 +1,4 @@
+-import type { DamageContext, Formula, GoalValues, Slot } from '../build-types.js';
++import type { BuildItem, DamageContext, Formula, GoalValues, Slot } from '../build-types.js';
+ import type { UnitBuild } from '../unit-build.js';
+ import type { EnemyStats } from '../enemy-stats.js';
+ import { isTwoHanded } from '../item-values.js';
+@@ -47,6 +47,23 @@ export function getUsedStatValue(
+   return getStatCalculatedValue(context, itemAndPassives, stat, unitBuild).total;
+ }
+ 
++type Killers = Record<'physical' | 'magical', [race: string, bonus: number][]>;
++const killersByRaces = new WeakMap<string[], WeakMap<object, Killers>>();
++
++/** The killers of an item that count against the enemy, read once: the same items come back millions of times. */
++function itemKillers(item: BuildItem, races: string[], killerType: 'physical' | 'magical') {
++  let byItem = killersByRaces.get(races);
++  if (!byItem) killersByRaces.set(races, (byItem = new WeakMap()));
++  let killers = byItem.get(item);
++  if (!killers) {
++    const all = (item.killers ?? []).filter((killer) => races.includes(killer.name));
++    const of = (type: 'physical' | 'magical') =>
++      all.filter((killer) => killer[type]).map((killer): [string, number] => [killer.name, killer[type]!]);
++    byItem.set(item, (killers = { physical: of('physical'), magical: of('magical') }));
++  }
++  return killers[killerType];
++}
++
+ // Adds the killers of the equipped items matching the enemy races, capped at 300% per race. The killers of the Galvanite
+ // nodes of the Esper (Stat Break, `limitKillers`) are a bucket of their own: up to 50% per race on top of the 300%.
+ export function addItemKillers(
+@@ -57,19 +74,15 @@ export function addItemKillers(
+ ) {
+   const limitBreakByRace: Record<string, number> = {};
+   for (var equipedIndex = itemAndPassives.length; equipedIndex--;) {
++    if (!itemAndPassives[equipedIndex]) continue;
+     const limitKillers = itemAndPassives[equipedIndex]?.limitKillers;
+     for (const killer of limitKillers ?? []) {
+       if (enemyStats.races.includes(killer.name) && killer[killerType]) {
+         limitBreakByRace[killer.name] = Math.min(50, (limitBreakByRace[killer.name] ?? 0) + killer[killerType]!);
+       }
+     }
+-    if (itemAndPassives[equipedIndex] && itemAndPassives[equipedIndex]!.killers) {
+-      for (var killerIndex = itemAndPassives[equipedIndex]!.killers!.length; killerIndex--;) {
+-        var killer = itemAndPassives[equipedIndex]!.killers![killerIndex];
+-        if (enemyStats.races.includes(killer.name) && killer[killerType]) {
+-          cumulatedKillerByRace[killer.name] = Math.min(300, cumulatedKillerByRace[killer.name] + killer[killerType]!);
+-        }
+-      }
++    for (const [race, bonus] of itemKillers(itemAndPassives[equipedIndex]!, enemyStats.races, killerType)) {
++      cumulatedKillerByRace[race] = Math.min(300, cumulatedKillerByRace[race] + bonus);
+     }
+   }
+   for (const [race, bonus] of Object.entries(limitBreakByRace)) cumulatedKillerByRace[race] += bonus;
+diff --git a/src/core/builder/upper-bound.ts b/src/core/builder/upper-bound.ts
+index 728fe1d9..1ce1ce19 100644
+--- a/src/core/builder/upper-bound.ts
++++ b/src/core/builder/upper-bound.ts
+@@ -108,8 +108,10 @@ function withNotStackableAsStatic(item: BuildItem): BuildItem {
+   const skills = item.notStackableSkills ? Object.values(item.notStackableSkills) : [];
+   if (!skills.length) return item;
+   const staticStats: Record<string, number> = { ...(item.staticStats || {}) };
+-  for (const skill of skills) for (const [stat, value] of Object.entries<number>(skill.staticStats || {})) if (value) staticStats[stat] = 0;
+-  for (const skill of skills) for (const [stat, value] of Object.entries<number>(skill.staticStats || {})) if (value) staticStats[stat] += value;
++  for (const skill of skills)
++    for (const [stat, value] of Object.entries<number>(skill.staticStats || {})) if (value) staticStats[stat] = 0;
++  for (const skill of skills)
++    for (const [stat, value] of Object.entries<number>(skill.staticStats || {})) if (value) staticStats[stat] += value;
+   const copy: BuildItem = { ...item, staticStats };
+   if (skills.some((skill) => skill.chainMastery)) {
+     copy.chainMastery = skills.reduce((sum, skill) => sum + (skill.chainMastery || 0), 0);
+@@ -117,16 +119,116 @@ function withNotStackableAsStatic(item: BuildItem): BuildItem {
+   return copy;
+ }
+ 
++/** The item with one entry for each name in its lists: some list the same killer twice, and both count. */
++function withoutRepeats(item: BuildItem): BuildItem {
++  let copy: Record<string, unknown> | undefined;
++  for (const [key, list] of Object.entries(item)) {
++    if (!Array.isArray(list) || new Set(list.map((entry) => entry?.name ?? entry)).size === list.length) continue;
++    const byName = new Map<unknown, Record<string, unknown>>();
++    for (const entry of list) {
++      const same = entry?.name && byName.get(entry.name);
++      if (!same) byName.set(entry?.name ?? entry, entry?.name ? { ...entry } : entry);
++      else
++        for (const [field, value] of Object.entries(entry))
++          if (typeof value === 'number') same[field] = ((same[field] as number) || 0) + value;
++    }
++    (copy ??= { ...item })[key] = [...byName.values()];
++  }
++  return (copy as BuildItem) ?? item;
++}
++
++/** What `mergeFields` and `numbersOf` need of an item. */
++const plain = (item: BuildItem) => withoutRepeats(withNotStackableAsStatic(item));
++
+ let optimisticItems = 0;
+ 
+ /** An item with, field by field, the best value of the given items (placeholders left out). */
+ export function optimisticItem(items: Slot[], type: string): BuildItem {
+   let merged: object = {};
+-  for (const item of items) if (item && !item.placeHolder) merged = mergeFields(merged, withNotStackableAsStatic(item));
++  for (const item of items) if (item && !item.placeHolder) merged = mergeFields(merged, plain(item));
+   return Object.assign(merged, { id: 'optimistic-' + optimisticItems++, name: 'Optimistic ' + type, type });
+ }
+ 
+-const itemsByPool = new WeakMap<object, { items: Slot[]; optimistic: BuildItem }>();
++type PoolItems = { items: Slot[]; optimistic: BuildItem };
++const itemsByPool = new WeakMap<object, PoolItems>();
++type SlotsItems = { items: Slot[]; optimistic: BuildItem[] };
++const itemsLeftByPool = new WeakMap<object, Map<number, SlotsItems>>();
++
++/** The numbers of an item, by where they are: `atk`, `singleWielding.atk`, `killers.human.physical`... */
++function numbersOf(value: unknown, path = '', found = new Map<string, number>()): Map<string, number> {
++  if (typeof value === 'number') found.set(path, value);
++  else if (Array.isArray(value))
++    for (const entry of value) if (entry?.name) numbersOf(entry, `${path}.${entry.name}`, found);
++  if (value && typeof value === 'object' && !Array.isArray(value)) {
++    for (const [key, field] of Object.entries(value)) numbersOf(field, `${path}.${key}`, found);
++  }
++  return found;
++}
++
++const numbersByItem = new WeakMap<object, Map<string, number>>();
++function itemNumbers(item: BuildItem): Map<string, number> {
++  let numbers = numbersByItem.get(item);
++  if (!numbers) numbersByItem.set(item, (numbers = numbersOf(plain(item))));
++  return numbers;
++}
++
++/** The same item with its numbers replaced (`number` gets where each one is). */
++function withNumbers<T>(value: T, number: (path: string) => number, path = ''): T {
++  if (typeof value === 'number') return number(path) as T;
++  if (Array.isArray(value))
++    return value.map((entry) => (entry?.name ? withNumbers(entry, number, `${path}.${entry.name}`) : entry)) as T;
++  if (!value || typeof value !== 'object') return value;
++  if ('min' in value && 'max' in value && !(number(`${path}.min`) && number(`${path}.max`)))
++    return number(`${path}.max`) as T; // `getValue` takes a range without a 0
++  return Object.fromEntries(
++    Object.entries(value).map(([key, field]) => [key, withNumbers(field, number, `${path}.${key}`)]),
++  ) as T;
++}
++
++/**
++ * What the next `slots` slots can hold at best: the items of the pool without the groups that the branch cannot equip
++ * any more (used up, or `tried` before in the same slots), and one optimistic item for each slot. An item that can be
++ * equipped once counts once: the first slot has the best value of each field, the second one the second best...
++ */
++export function poolItemsLeft(pool: ItemPool, type: string, tried: number[], slots: number): SlotsItems {
++  const groups = pool.keptItems;
++  const left = (group: (typeof groups)[number]) =>
++    group.currentEquivalent < group.equivalents.length && !tried.includes(group.id);
++  let key = slots;
++  if (groups.length <= 45) for (const group of groups) key = key * 2 + (left(group) ? 1 : 0); // one bit for each group
++  let byKey = itemsLeftByPool.get(pool);
++  if (!byKey) itemsLeftByPool.set(pool, (byKey = new Map()));
++  let found = byKey.get(key);
++  if (!found) {
++    const entries = groups.filter((group) => groups.length > 45 || left(group)).flatMap((group) => group.equivalents);
++    const items = entries.map((entry) => entry.item);
++    const best = optimisticItem(items, type);
++    const optimistic = [best];
++    if (slots > 1) {
++      const values = entries.map((entry) => itemNumbers(entry.item));
++      const ranked = new Map<string, number[]>();
++      for (const path of numbersOf(best).keys()) {
++        // a range ({ min, max }) can be a plain number in another item
++        const single = path.replace(/\.(min|max)$/, '');
++        const all = entries.flatMap((entry, i) =>
++          Array<number>(Math.min(slots, entry.fixedAvailable ?? slots)).fill(
++            values[i].get(path) ?? values[i].get(single) ?? 0,
++          ),
++        );
++        ranked.set(
++          path,
++          all.sort((a, b) => b - a),
++        );
++      }
++      for (let slot = 1; slot < slots; slot++) {
++        const item = withNumbers(best, (path) => ranked.get(path)?.[slot] ?? 0);
++        optimistic.push(Object.assign(item, { id: 'optimistic-' + optimisticItems++ }));
++      }
++    }
++    byKey.set(key, (found = { items, optimistic }));
++  }
++  return found;
++}
+ 
+ /** Every item of an item pool (`ItemPool`, all its groups) and their optimistic item, made once per pool. */
+ export function poolItems(pool: ItemPool, type: string): { items: Slot[]; optimistic: BuildItem } {
+diff --git a/test/static/test.optimizer.js b/test/static/test.optimizer.js
+index 2a5c841b..b4c39a7f 100644
+--- a/test/static/test.optimizer.js
++++ b/test/static/test.optimizer.js
+@@ -111,6 +111,36 @@ describe('build optimizer, upper bound', () => {
+         assert.ok(Math.max(...bounds) >= full.value.avg);
+     });
+ 
++    it('counts both killers of an item that lists the same race twice', async () => {
++        const { optimisticItem } = await import('../../.tmp/core/builder/upper-bound.js');
++        const human = (physical) => ({ name: 'human', physical });
++        const twice = { id: '1', type: 'materia', killers: [human(50), human(50)] };
++        const once = { id: '2', type: 'materia', killers: [human(75)] };
++        for (const items of [[twice, once], [once, twice]]) {
++            const total = optimisticItem(items, 'materia').killers.reduce((sum, killer) => sum + killer.physical, 0);
++            assert.equal(total, 100);
++        }
++    });
++
++    it('also skips branches when an item is pinned to allow dual wield, and finds the same build', () => {
++        const options = { enemy: { ...ENEMY, races: ['human'] }, itemsPerType: 15 };
++        const { optimizer, combos } = runOptimizer('100012405', '219360', { ...options, maxCombos: 0 });
++        const pinned = combos.filter((combo) => combo.fixedItems.some((item) => optimizer.needsBestVersion(item)));
++        assert.ok(pinned.length > 0);
++        assert.ok(pinned.some((combo) => optimizer.findFirstCutSlot(combo.fixedItems) < Infinity));
++        const best = (useUpperBound) => {
++            const run = runOptimizer('100012405', '219360', { ...options, maxCombos: 0, useUpperBound });
++            let found = null;
++            const some = run.combos.filter((_, i) => i % Math.ceil(combos.length / 20) === 0);
++            run.optimizer.optimizeFor(JSON.parse(JSON.stringify(some)), (build, value, freeSlots) => (found = { build, value, freeSlots }));
++            return found;
++        };
++        const full = best(false);
++        const cut = best(true);
++        assert.equal(cut.value.avg, full.value.avg);
++        assert.equal(ids(cut), ids(full));
++    });
++
+     it('still finds a build that only equals the value to beat (another worker found it)', () => {
+         const options = { enemy: ENEMY, itemsPerType: 15, maxCombos: 6 };
+         const full = runOptimizer('100000102', '201130', options).best;
+diff --git a/tools/optimizer-bench/setup.mjs b/tools/optimizer-bench/setup.mjs
+index eb915692..ddc58b71 100644
+--- a/tools/optimizer-bench/setup.mjs
++++ b/tools/optimizer-bench/setup.mjs
+@@ -11,7 +11,7 @@ const read = (name) => JSON.parse(fs.readFileSync(new URL(`public/ALL/${name}.js
+ 
+ // the page goals and vision cards are app code (not in the compiled core): bundled for node
+ async function bundle(source, name) {
+-  const outfile = new URL(`.tmp/optimizer-bench/${name}.mjs`, root);
++  const outfile = new URL(`.tmp/optimizer-bench/${name}-${process.pid}.mjs`, root);
+   buildSync({ entryPoints: [fileURLToPath(new URL(source, root))], bundle: true, format: 'esm', platform: 'node', outfile: fileURLToPath(outfile), logLevel: 'error' });
+   return import(outfile.href);
+ }

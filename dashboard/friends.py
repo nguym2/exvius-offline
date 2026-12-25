@@ -2,7 +2,7 @@
 """Friend editor and top-up. Alone it opens a page in your browser for the owner of this Mac; play.py passes signed-in players' requests on to it.
 Friends go to a player's data/my-friends.json or to everyone-friends.json; players.publish makes the game's list from them.
 Lapis and tickets go to a player's data/gifts, which the game empties into the in-game mail."""
-import gzip, http.server, json, os, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser
+import gzip, http.server, json, os, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -448,8 +448,9 @@ def shifted(u):
 
 
 def both(f):
-    """A friend with gear for both forms. A Brave Shift form with nothing on wears what it can of the normal form's gear."""
-    u = {k: v for k, v in f['unit'].items() if k != 'shift'}
+    """A friend with gear for both forms. A Brave Shift form that was never mentioned wears what it can of the normal form's
+    gear; one that was left empty on purpose stays empty."""
+    u, never = {k: v for k, v in f['unit'].items() if k != 'shift'}, not f['unit'].get('shift')
     x, shift = CAT['units'].get(str(u['master_id']), {}), f['unit'].get('shift') or {'equipment': [0] * 6, 'abilities': [0] * 4}
     if x.get('shift'):  # lists saved before both forms had gear, and one preset, name the Brave Shift form
         shift, u['master_id'] = {k: u[k] for k in ('equipment', 'abilities')}, int(FORMS[x['group'], x['nv'], False])
@@ -457,7 +458,7 @@ def both(f):
     u['shift'] = shift
     if not shifted(u):
         del u['shift']
-    elif not any(shift['equipment'] + shift['abilities']):
+    elif never and not any(shift['equipment'] + shift['abilities']):
         u['shift'] = suits(dict(shifted(u), equipment=u['equipment'], abilities=u['abilities']))
     return dict(f, unit=u)
 
@@ -547,7 +548,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(body) > 100000 and kind != 'image/png':
             body = gzip.compress(body, 5); self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'max-age=86400' if kind == 'image/png' else 'no-store')
+        self.send_header('Cache-Control', 'private, max-age=86400' if kind == 'image/png' or self.path.startswith('/builder/') else 'no-store')
         self.end_headers()
         self.wfile.write(body)
 
@@ -571,9 +572,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply(200, PAGE, 'text/html')
         elif self.path == '/data':
             names = list(p.players())
-            self.reply(200, json.dumps(dict(CAT, presets=PRESETS, frames=FRAMES, me=me, players=names, lists=[me, EVERYONE] + [n for n in names if n != me and may(me, n)], home=p.addresses()[0])).encode())
+            self.reply(200, json.dumps(dict(CAT, presets=PRESETS, random=RANDOM, built=BUILT, frames=FRAMES, me=me, players=names, lists=[me, EVERYONE] + [n for n in names if n != me and may(me, n)], home=p.addresses()[0])).encode())
         elif self.path.startswith('/art/') and self.path.endswith('.png') and urllib.parse.unquote(self.path[5:]) in ART:
             self.reply(200, art.read(ART[urllib.parse.unquote(self.path[5:])]), 'image/png')
+        elif self.path.startswith('/builder/%s/' % BUILT):  # the version is in the address: a browser may keep these
+            name = self.path.split('/', 3)[3]
+            if name in ('engine.js', 'worker.js'):
+                with open(os.path.join(HERE, 'builder', name), 'rb') as code:
+                    self.reply(200, code.read(), 'text/javascript')
+            elif name.startswith('icons/') and name in DATA.namelist():
+                self.reply(200, DATA.read(name), 'image/png')
+            elif name + '.json' in DATA.namelist():
+                self.reply(200, DATA.read(name + '.json'))
+            else:
+                self.reply(404, b'{}')
         else:
             self.reply(404, b'{}')
 
@@ -590,7 +602,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif self.path == '/add':
                 save(target(sent['who']), [dict(sent['friend'], friend_id=0)])
             elif self.path == '/unit':
-                answer = {'totals': totals(sent, POWER), 'problem': ''}
+                answer = {'totals': totals(sent, POWER), 'problem': '', 'fits': suits(sent)}
                 try:
                     usable(sent, CAT)
                 except ValueError as e:
@@ -623,6 +635,13 @@ def frames():
 
 
 (CAT, POWER), ART = catalogue(), art.index()
+# Auto build, Encyclopedia and Unit search: made by builder/src/make.mjs
+DATA = zipfile.ZipFile(os.path.join(HERE, 'builder', 'data.zip'))
+BUILT = max('%d' % os.stat(os.path.join(HERE, 'builder', n)).st_mtime for n in ('engine.js', 'worker.js', 'data.zip'))
+for i in json.loads(DATA.read('ids.json'))['japan']:  # what only the Japanese version has
+    for kind in ('gear', 'abilities', 'cards'):
+        if i in CAT[kind]:
+            CAT[kind][i]['jp'] = True
 FORMS = {(u['group'], u['nv'], u['shift']): i for i, u in CAT['units'].items() if u['nv']}
 FRAMES = frames()
 with open(os.path.join(HERE, 'friends.html'), 'rb') as page:  # read once, so that an updated page never meets an older running program
@@ -635,11 +654,17 @@ def presets():
 
 
 PRESETS = presets()
+with open(os.path.join(HERE, 'random_friends.json'), encoding='utf-8') as units:
+    RANDOM = json.load(units)
 if __name__ == '__main__':
     if sys.argv[1:] == ['--check']:  # self-check: the supplied list passes, broken ones do not
         good = presets()
         assert check(good, CAT, good)['friends'] == good
         assert check([f for f in good if f['display_name'] != 'Aleka Yuki'], CAT)  # real players' units, so they show that the rules are right
+        ready = [{'display_name': 'x', 'friend_id': n, 'rank': 200, 'unit': u} for n, u in enumerate(RANDOM['units'], 1)]
+        for n in range(0, len(ready), 200):  # every random friend may wear what it has, in both forms, and nothing is taken off
+            assert check(ready[n:n + 200], CAT)['friends'] == ready[n:n + 200]
+        assert len({CAT['units'][str(u['master_id'])]['group'] for u in RANDOM['units']}) == len(ready) > 200 and max(map(len, RANDOM['names'])) <= 40
         for path, bad in ((('display_name',), ' '), (('friend_id',), good[1]['friend_id']), (('unit', 'master_id'), 5), (('unit', 'level'), 999), (('unit', 'level'), True),
                           (('unit', 'equipment'), [1100000268] + [0] * 5), (('unit', 'abilities'), [1, 0, 0, 0]), (('unit', 'vision_card'), 'x'), (('unit', 'esper'), 99)):
             copy = json.loads(json.dumps(good)); at = copy[0]
@@ -721,6 +746,8 @@ if __name__ == '__main__':
             assert save('Me', [], {f['friend_id'] for f in load('Me')}) == [] and game(here) == [p.EVERYONE] + supplied
             two = json.loads(json.dumps(next(f for f in good if f['unit']['master_id'] == 401014907))); u = two['unit']  # Richt
             assert u['shift'] == {'equipment': u['equipment'], 'abilities': u['abilities']} and shifted(u)['master_id'] == 401014917  # starts with the same gear
+            bare = {'equipment': [0] * 6, 'abilities': [0] * 4}
+            assert both(unpack(pack({'unit': dict(u, shift=bare)})))['unit']['shift'] == bare  # left empty on purpose
             u['shift'] = {'equipment': [0, 0, 0, 0, 1100000743, 0], 'abilities': [0, 0, 0, 504230132]}; two['friend_id'] = p.MINE
             assert save('Me', [two]) == load('Me') == [two]
             saved = json.loads((here / 'data/friends.json').read_text())['friends'][0]['unit']

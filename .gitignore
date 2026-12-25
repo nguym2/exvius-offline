@@ -9,6 +9,7 @@ __pycache__/
 *.apk
 !/release/*.apk
 *.zip
+!/dashboard/builder/data.zip
 *.jks
 *.keystore
 *.part

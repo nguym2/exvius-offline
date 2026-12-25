@@ -120,8 +120,9 @@ You do not need to own anything. Press Save, then open the companion screen in t
 and open it again). A companion you have already taken into a quest does not change.
 
 Each unit is listed once. Two switches on its screen, **NV+** and **Brave Shift**, change its form, so Slayer of God Fei
-becomes Weltall-2. Each form has its own gear and abilities, as in the game; level, vision card and esper are shared. A
-Brave Shift form you leave empty wears what it can of the normal form's gear. The friend starts a battle in the normal form
+becomes Weltall-2. Each form has its own gear and abilities, as in the game; level, vision card and esper are shared. When
+only one form has gear, the page warns you after **Auto build** and before saving: **Copy** (without what the other form cannot
+wear), **Auto build**, **Customize**, or **Skip** to leave it empty. The friend starts a battle in the normal form
 and can Brave Shift there. Neo Vision friends you save are fully EX awakened, which shifting needs. In the unit list, **NV+** (on)
 picks which version you get and **Show JP** (off) adds units and cards that were only released in Japan.
 **Newest** and **Oldest** follow the Global release order, and **Show JP** the regions, of the Exvius Wiki's unit lists (`unit_list.json`).
@@ -147,11 +148,25 @@ wearing more copies of an ability than the game allows.
 There are two kinds of list: each player's own friends (`data/my-friends.json`) and **Everyone's friends**
 (`everyone-friends.json`), which all players see and can change. Only the owner can open other players' lists. The game shows
 your own friends first, then everyone's, then the 39 presets that came with it; `players.py` writes that whole list to
-`data/friends.json`, so do not edit that file. **Copy a preset** adds a copy to change as you like. If something is wrong with
+`data/friends.json`, so do not edit that file. **Copy a preset** adds a copy to change as you like. **5 random friends** adds five
+Global Neo Vision units that are not in the list yet, each with strong gear for its role in both forms. If something is wrong with
 the list, the game keeps the last good one and `last-run.log` says why.
 
+**Auto build** on a unit fills equipment, abilities, vision card and esper of the form on screen with the best build for a goal:
+damage, a stat, its limit burst, or one of its own abilities. It counts as FFBE Equip Reborn does by default: top level, full
+pots, EX awakening, the unit's own leader skill, an enemy with 100 in every stat. **Include JP** also allows what only the
+Japanese version has; the choice counts for the whole page, and is off at first. The search runs in the browser, on half of its
+processor cores. Most units take a second or two; **Stop** keeps the best build so far. Once one form has gear, the other
+is built around the same vision card and esper. A few old units with a late Neo Vision
+form are not known to it.
+
+**Unit search** and **Encyclopedia** (equipment, abilities and vision cards) have the filters of FFBE Equip Reborn: rarity, role,
+chain family and casts, game series and version, buffs, breaks, imperils, resistances, killers, stats, where items come from, or
+any words. Results show the amounts you asked for. **Japan** under Game version shows Japan-only things even with Include JP off.
+
 **Share** shows a QR code and a link that hold the whole build, with the gear of both forms. Scan it with a phone's camera on
-the same Wi-Fi, or paste the link under **Import a build**. Share can also put a copy straight into any player's list.
+the same Wi-Fi, or paste the link under **Import a build**. The same box takes the text that FFBE Equip Reborn makes (Share this build,
+Text) and can turn it into a QR code; item enhancements in it are left out. Share can also put a copy straight into any player's list.
 
 **Lapis & tickets** sends any amount to the in-game mail of the player you pick; every player can send to every other. Open the
 mail from the home screen and claim it. Each ticket shows which banners take it. The page only leaves a file in that player's
@@ -166,6 +181,10 @@ Not available here: the app's save export and import, the online raid ranking, w
 - `java.h` answers the calls the game makes to its Java side
 - `web.h` hands the game's web requests to the built-in server
 - `friends.py`, `friends.html` the friend editor and top-up page
+- `random_friends.json` the units, gear and names for **5 random friends**, made ahead of time with
+  [FFBE Equip Reborn](https://github.com/dCurre/ffbe-equip-reborn) (ISC License, Copyright 2017 Lyrgard, 2026 dCurre)
+- `builder/` Auto build, Unit search and Encyclopedia: `engine.js`, `worker.js` and `data.zip` are made from FFBE Equip Reborn
+  (with the filter pictures the game has no file for) by `src/make.mjs`, which says how (it needs Node; playing does not). `src/check.mjs` tests them
 - `art.py` reads pictures straight from the game's archives for that page
 - `play.py` the host for browsers: signing in, starting games
 - `update.py`, `admin.html` updates from the Exvius Offline project, and the owner's page; `installed.json` is the version here

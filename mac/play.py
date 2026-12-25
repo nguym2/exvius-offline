@@ -275,7 +275,7 @@ class Host(BaseHTTPRequestHandler):
 
     def pass_on(self, body=None):
         path, player = self.path[8:], p.by_key(self.headers.get('X-Key', ''))
-        if not player and path != '/' and not path.startswith('/art/'):  # the page itself and the game's pictures hold nothing private
+        if not player and path != '/' and not path.startswith(('/art/', '/builder/')):  # the page itself, the game's pictures and its item lists hold nothing private
             return self.reply(403, b'{"error": "Sign in first."}')
         self.reply(*ask_editor(self.command, path, body, player or ''))
 

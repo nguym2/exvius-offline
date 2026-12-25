@@ -12,8 +12,8 @@ input:invalid { border-color: #ff6b5e; }
 .btn { border: 11px solid transparent; border-image: var(--button_middle_long1) 20 fill stretch; padding: 0 9px; text-shadow: 0 1px 3px #000; font-weight: 600; white-space: nowrap; }
 .btn.red { border-image-source: var(--button_middle_long_red1); }
 .btn:hover:not(:disabled) { filter: brightness(1.35); } .btn:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
-header { grid-column: 1 / 3; display: flex; gap: 6px; padding: 5px 12px; background: #000a; border-bottom: 1px solid var(--edge); }
-.tab { height: 38px; padding: 0 18px; background: var(--button_mini_long_off) center / 100% 100%; text-shadow: 0 1px 3px #000; font-weight: 600; }
+header { grid-column: 1 / 3; display: flex; overflow-x: auto; gap: 6px; padding: 5px 12px; background: #000a; border-bottom: 1px solid var(--edge); }
+.tab { flex: none; height: 38px; padding: 0 18px; background: var(--button_mini_long_off) center / 100% 100%; text-shadow: 0 1px 3px #000; font-weight: 600; }
 .tab[aria-selected=true], .tab[aria-pressed=true] { background-image: var(--button_mini_long_on); }
 nav { border-right: 1px solid var(--edge); background: #0007; display: flex; flex-direction: column; min-height: 0; }
 nav > div { padding: 8px; display: grid; gap: 5px; }
@@ -57,19 +57,36 @@ dialog { width: min(1000px, 96vw); height: 92dvh; padding: 0; border: 2px solid 
 #found { flex: 1; overflow: auto; padding: 8px 14px; margin: 0; } #found.units { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #found.units button { font-size: 12.5px; }
 .pick { cursor: default; display: block; } .ticket { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; gap: 12px; align-items: center; border: 1px solid #35558a; border-radius: 6px; background: #04194bc0; padding: 8px 12px; } .ticket img { width: 56px; } .ticket summary, .ticket small { color: #b9d0f3; font-size: 13px; } .ticket ul { margin: 4px 0; padding-left: 18px; font-size: 13px; } .tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
 #tools { display: contents; } footer { grid-column: 1 / 3; padding: 4px 14px; background: #000b; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #status { flex: 1 1 260px; } #status.bad { color: #ff9a90; }
-dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; } .small form { overflow: auto; padding: 14px 16px; display: grid; gap: 10px; } .small h2 { font-size: 17px; margin: 0; } .small p { margin: 0; color: #b9d0f3; } .small canvas { width: min(300px, 100%); justify-self: center; image-rendering: pixelated; border-radius: 6px; } .row { display: flex; gap: 6px; align-items: center; } .row > :first-child { flex: 1; }
+dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; } .small form { overflow: auto; padding: 14px 16px; display: grid; gap: 10px; } .small h2 { font-size: 17px; margin: 0; } .small p { margin: 0; color: #b9d0f3; } .small canvas { width: min(300px, 100%); justify-self: center; image-rendering: pixelated; border-radius: 6px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .row { display: flex; gap: 6px; align-items: center; } .row > :first-child { flex: 1; } textarea { font: inherit; color: inherit; background: #03112f; border: 1px solid var(--edge); border-radius: 5px; padding: 6px 7px; width: 100%; height: 84px; resize: vertical; }
+.auto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 2px; padding: 8px 12px; background: #04194b90; border: 1px solid #35558a; border-radius: 8px; } .auto label { white-space: nowrap; } .auto select { flex: 1 1 200px; width: auto; } .auto progress { flex: 1 1 120px; accent-color: #3f8cff; } .auto .btn { border-width: 9px; }
+.broad { max-width: 1700px; } .search { display: grid; grid-template-columns: 330px minmax(0, 1fr) minmax(0, 390px); gap: 16px; align-items: start; }
+.filters, .detail { position: sticky; top: 0; max-height: calc(100dvh - 110px); overflow: auto; } .filters .tab { flex: 1; padding: 0 6px; font-size: 12.5px; white-space: nowrap; } .filters .tabs { flex-wrap: nowrap; margin: 0 0 4px; }
+.panels, .detail { background: #04194bc0; border: 1px solid #35558a; border-radius: 8px; } .panels summary { padding: 9px 12px; font-weight: 600; cursor: pointer; background: #2f6fd040; border-top: 1px solid #35558a; } .panels summary b { float: right; background: #ffd95a; color: #000; border-radius: 9px; padding: 0 7px; font-size: 12px; } .panels summary b:empty { display: none; }
+.line { padding: 6px 10px; } .line > small { display: block; color: #b9d0f3; margin-bottom: 3px; } .tiles { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; } .tiles input { width: 80px; } .more { background: #0005; padding: 3px 0; }
+.tile { width: 44px; height: 40px; display: grid; place-items: center; border: 1px solid #35558a; border-radius: 6px; background: #03112f; overflow: hidden; } .tile.word { width: auto; height: 32px; padding: 0 9px; font-size: 12.5px; } .tile:hover { border-color: #9cc4ff; } .tile[aria-pressed=true] { background: #2f6fd0; border-color: #ffd95a; box-shadow: inset 0 0 0 1px #ffd95a; }
+.tile img { max-width: 40px; max-height: 34px; } .tile img[src*=chain_] { margin-left: -9px; } .tile i, .has i { width: 32px; height: 32px; background: center / contain no-repeat; } .tile .bad, .has .bad { background: url(art/image/ui/unit/badstatus_icon_40.png) 0 0 / auto 32px no-repeat; }
+.chips { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; } .chips:empty { display: none; } .chip { text-align: left; background: #2f6fd0a0; border-radius: 12px; padding: 3px 10px; font-size: 12.5px; } .chip::after { content: ' ×'; } .clear { color: #ffd95a; text-decoration: underline; } .count { margin: 2px 0 6px; color: #b9d0f3; } .bar .flip { display: none; }
+.results { list-style: none; margin: 0; padding: 6px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 10px 8px; } .results [aria-current] { filter: brightness(1.45); }
+.found { width: 100%; min-height: 78px; display: grid; grid-template-columns: 66px minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; background: #04194bc0; border: 1px solid #35558a; border-radius: 8px; padding: 4px 8px; } .found:hover, .found[aria-current] { border-color: #ffd95a; } .found > span > b, .found > span > small { display: flex; align-items: center; gap: 4px; } .found small { color: #a9c4ee; } .found small img { height: 20px; } .found .bs { margin: 0; }
+.has { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; } .has:empty { display: none; } .has > span { display: flex; align-items: center; gap: 5px; } .has img { height: 28px; }
+.detail { padding: 10px 14px; } .detail h2 { font-size: 17px; margin: 0 0 8px; } .detail:empty { visibility: hidden; }
+#about { overflow: auto; padding: 10px 16px 16px; } #about h3, .detail h3 { font-size: 13.5px; margin: 12px 0 2px; } #about h3 small, .detail h3 small { color: #b9d0f3; font-weight: 400; } #about p, .detail p { margin: 2px 0; color: #cfe0fb; } .hit { border-left: 3px solid #ffd95a; padding-left: 9px; }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { body { grid-template: auto auto 1fr auto / 100%; } header, footer { grid-column: 1; } nav { border: 0; } nav > div { grid-template-columns: repeat(3, 1fr); } nav select, nav input { grid-column: 1 / -1; } nav .btn { font-size: 12.5px; padding: 0; border-width: 8px; } nav .units { display: flex; } nav .units li { flex: 0 0 84px; } .top { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; } .stats { gap: 0 8px; } footer { padding: 6px; } footer .btn { border-width: 9px; padding: 0; font-size: 12.5px; } footer { gap: 4px; } #status:empty { display: none; } main { padding: 10px; } }
+@media (max-width: 760px) { header { gap: 3px; padding: 5px 6px; } header .tab { padding: 0 9px; font-size: 12.5px; } body { grid-template: auto auto 1fr auto / 100%; } header, footer { grid-column: 1; } nav { border: 0; } nav > div { grid-template-columns: repeat(2, 1fr); } nav select, nav input { grid-column: 1 / -1; } nav .btn { font-size: 12.5px; padding: 0; border-width: 8px; } nav .units { display: flex; } nav .units li { flex: 0 0 84px; } .top { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; } .stats { gap: 0 8px; } footer { padding: 6px; } footer .btn { border-width: 9px; padding: 0; font-size: 12.5px; } footer { gap: 4px; } #status:empty { display: none; } main { padding: 10px; } }
+@media (max-width: 1250px) { .search { grid-template-columns: 330px minmax(0, 1fr); } .detail { display: none; } }
+@media (max-width: 760px) { .search { display: block; } .bar .flip { display: block; } .filters { display: none; position: static; max-height: none; } .choosing .filters { display: block; } .choosing > :not(.filters) { display: none; } }
 @media (max-height: 800px) { .slot { height: 84px; padding-top: 9px; padding-bottom: 6px; } .slot img { height: 56px; } .slot p { margin-top: 1px; } }
 @media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 1fr); } }
 </style>
-<header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-topup">Lapis &amp; tickets</button><button class="tab" id="play" hidden style="margin-left: auto">Game</button></header>
-<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="preset" class="btn">Copy a preset</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
+<header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-units">Unit search</button><button class="tab" role="tab" id="t-items">Encyclopedia</button><button class="tab" role="tab" id="t-topup">Lapis &amp; tickets</button><button class="tab" id="play" hidden style="margin-left: auto; position: sticky; right: 0; background-color: #020a2c; box-shadow: 0 0 6px 4px #020a2c">Game</button></header>
+<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="preset" class="btn">Copy a preset</button><button id="random" class="btn">5 random friends</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
 <main id="main"></main>
 <footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="save" class="btn">Save</button></footer>
-<dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Show JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
+<dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Include JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
 <dialog id="sharing" class="small" aria-labelledby="sharewhat"><form method="dialog"><h2 id="sharewhat"></h2><p id="sharetext"></p><canvas id="qr" role="img" aria-label="QR code of this build"></canvas>
-<label id="linkbox">Link <input id="link" autocomplete="off"></label><label>Add a copy to</label><div class="row"><select id="to" aria-label="Add a copy to"></select><button id="send" type="button" class="btn">Add</button></div><p id="told" role="status"></p><button class="btn">Close</button></form></dialog>
+<label id="linkbox">Link <input id="link" autocomplete="off"></label><label id="textbox">Link or text <textarea id="pasted" spellcheck="false"></textarea></label><button id="toqr" type="button" class="btn">Make a QR code</button><label>Add a copy to</label><div class="row"><select id="to" aria-label="Add a copy to"></select><button id="send" type="button" class="btn">Add</button></div><p id="told" role="status"></p><button class="btn">Close</button></form></dialog>
+<dialog id="half" class="small" aria-labelledby="halfwhat"><form method="dialog"><h2 id="halfwhat"></h2><p id="halftext"></p><p id="halflost"></p><div class="two"><button id="halfcopy" class="btn" value="copy">Copy</button><button class="btn" value="auto">Auto build</button><button class="btn" value="customize">Customize</button><button class="btn red" value="skip">Skip</button></div></form></dialog>
+<dialog id="info" aria-labelledby="name"><div class="bar"><b id="name"></b><span id="does" class="row"></span><button id="shut" class="btn">Close</button></div><div id="about"></div></dialog>
 <script>
 const $ = id => document.getElementById(id), STATS = ['HP', 'MP', 'ATK', 'DEF', 'MAG', 'SPR']
 const SLOT = [['R. Hand', '1'], ['L. Hand', '12'], ['Head', '3'], ['Body', '4'], ['Acc 1', '5'], ['Acc 2', '5']]
@@ -98,21 +115,25 @@ function slot(x, label) { // one of the game's item boxes; x is gear or an abili
 }
 
 // The selection screen: a searchable grid. Only what is on screen is built, since some lists are thousands long.
-let draw_more, chosen
-const more = new IntersectionObserver(e => e.some(x => x.isIntersecting) && draw_more?.(), { rootMargin: '600px' })
+let chosen
+function fill(ul, list, make) {
+  let n = 0; const next = () => { ul.append(...list.slice(n, n += 60).map(x => el('li', {}, make(x)))); if (n < list.length) ul.more.observe(ul.lastChild) }
+  ul.more?.disconnect(); ul.more = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { ul.more.disconnect(); next() } }, { rootMargin: '600px' })
+  ul.replaceChildren(list.length ? '' : el('li', {}, 'Nothing found')); ul.scrollTop = 0; next()
+}
+const jpOn = () => localStorage.jp == 1 // one choice for the whole page: also show and use what only the Japanese version has
+const jpBox = then => { const i = el('input', { type: 'checkbox', checked: jpOn() }); i.onchange = () => { localStorage.jp = +i.checked; then?.() }; return el('label', {}, i, ' Include JP') }
 function pick(title, all, make, filters, sorts, empty, done) {
   $('what').textContent = title; $('q').value = ''; chosen = done; $('none').hidden = !empty
   const options = (id, list) => { $(id).hidden = !list; $(id).replaceChildren(...(list || []).map(([name], i) => el('option', { value: i }, name))) }
-  $('plusbox').hidden = make != unitBox; $('jpbox').hidden = !all.some(([, x]) => x.jp)
+  $('plusbox').hidden = make != unitBox; $('jpbox').hidden = !all.some(([, x]) => x.jp); $('jp').checked = jpOn()
   options('kind', filters); options('sort', sorts)
   const show = () => {
     const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean), keep = filters && filters[$('kind').value][1] || (() => true), by = sorts?.[$('sort').value][1]
     const list = all.filter(([id, x]) => keep(x) && ($('jp').checked || !x.jp) && words.every(w => `${x.name} ${(x.tags || []).join(' ')} ${x.text || ''} ${id}`.toLowerCase().includes(w))); if (by) list.sort((a, b) => by(b[1]) - by(a[1]))
-    let n = 0; $('found').replaceChildren(list.length ? '' : el('li', {}, 'Nothing found')); $('found').scrollTop = 0
-    draw_more = () => { more.disconnect(); $('found').append(...list.slice(n, n += 60).map(([id, x]) => { const b = make(x, id); b.onclick = () => finish(id); return el('li', {}, b) })); if (n < list.length) more.observe($('found').lastChild) }
-    draw_more()
+    fill($('found'), list, ([id, x]) => { const b = make(x, id); b.onclick = () => finish(id); return b })
   }
-  $('q').oninput = $('kind').onchange = $('sort').onchange = $('plus').onchange = $('jp').onchange = show; $('found').className = make == unitBox || make == presetBox ? 'units' : 'slots'; show(); $('picker').showModal(); $('q').focus()
+  $('q').oninput = $('kind').onchange = $('sort').onchange = $('plus').onchange = show; $('jp').onchange = () => { localStorage.jp = +$('jp').checked; show() }; $('found').className = make == unitBox || make == presetBox ? 'units' : 'slots'; show(); $('picker').showModal(); $('q').focus()
 }
 const finish = id => { $('picker').close(); chosen(id); changed(); draw() }
 $('none').onclick = () => finish(''); $('close').onclick = () => $('picker').close()
@@ -127,14 +148,15 @@ function pickUnit() {
   // One entry for each unit: its Brave Shift form is a switch on the unit screen, and NV+ stands in for NV where there is one.
   const once = u => !u.shift && (!u.nv || u.nv == ($('plus').checked && form(u, 2, false) ? 2 : 1))
   pick('Select Units', Object.entries(cat.units).reverse().sort((a, b) => b[1].order - a[1].order), unitBox, [['All ranks', once], ['Neo Vision', u => u.nv && once(u)], ...[7, 6, 5, 4, 3, 2, 1].map(r => [r + '★', u => !u.nv && !u.shift && u.rarity == r])], [['Newest', u => u.order], ['Oldest', u => -(u.order || 1e9)], ['Highest rank', u => u.level], ['HP', u => u.stats[0][1]], ['ATK', u => u.stats[2][1]], ['MAG', u => u.stats[4][1]], ['DEF', u => u.stats[3][1]], ['SPR', u => u.stats[5][1]]], false, id => {
-    const u = friends[at].unit, x = cat.units[id]; Object.assign(u, { master_id: +id, level: x.level, lb_level: Math.max(1, x.lb) }); delete u.shift; bs = false
+    const u = friends[at].unit, x = cat.units[id]; Object.assign(u, { master_id: +id, level: x.level, lb_level: Math.max(1, x.lb) }); delete u.shift; left.delete(friends[at]); bs = false
     u.equipment = fitting(u) // gear the new unit cannot use is taken off
   })
 }
-// The form on screen, with its own gear and abilities; the rest is shared by both forms. A Brave Shift form with nothing on starts with the normal form's gear.
+// The form on screen, with its own gear and abilities; the rest is shared by both forms.
+const nothing = () => ({ equipment: [0, 0, 0, 0, 0, 0], abilities: [0, 0, 0, 0] }), bare = w => !w || ![...w.equipment, ...w.abilities].some(Boolean)
 function shifted(u) {
   const id = form(cat.units[u.master_id] || {}, cat.units[u.master_id]?.nv, true); if (!id) return
-  if (!u.shift) u.shift = { equipment: fitting({ ...u, master_id: +id }), abilities: [...u.abilities] }
+  u.shift ??= nothing()
   return { ...u, master_id: +id, ...u.shift }
 }
 const current = () => { const u = friends[at].unit; return bs && shifted(u) || u }
@@ -182,7 +204,7 @@ function number(label, value, min, max, set) {
 }
 function drawFriend() {
   $('tools').hidden = !friends.length; $('save').disabled = !dirty
-  if (!friends.length) return $('main').replaceChildren(el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Friends'), el('b', {}, 'This list is empty'))), el('p', {}, 'Add a friend, copy one of the presets and change it, or import a build. In the game they come before the presets.')))
+  if (!friends.length) return $('main').replaceChildren(el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Friends'), el('b', {}, 'This list is empty'))), el('p', {}, 'Add a friend, copy one of the presets and change it, take 5 random ones, or import a build. In the game they come before the presets.')))
   const f = friends[at], u = f.unit, v = current(), x = cat.units[v.master_id], esper = cat.espers[u.esper], card = cat.cards[u.vision_card]
   const name = el('input', { value: f.display_name, maxLength: 40, required: true }); name.oninput = () => { f.display_name = name.value; drawList(); changed() }
   const big = el('button', { className: 'big', onclick: pickUnit }, sprite(v.master_id, 'large'), el('span', { className: 'btn' }, x ? 'Change unit' : 'Choose a unit'))
@@ -197,13 +219,170 @@ function drawFriend() {
   const base = x?.shift && cat.units[form(x, x.nv, false)]
   $('main').replaceChildren(el('form', { className: 'screen', onsubmit: e => e.preventDefault() },
     el('div', { className: 'title' }, el('span', {}, el('i', {}, x ? rank(x) + (base ? ', Brave Shift' + (base.name == x.name ? '' : ' of ' + base.name) : '') : 'New friend'), el('b', {}, x?.name || 'No unit yet')),
-      ...(x?.nv ? [toggle('NV+', x.nv == 2, form(x, 3 - x.nv, false), () => change(3 - x.nv)), toggle('Brave Shift', x.shift, form(x, x.nv, !x.shift), () => { const u = friends[at].unit; if (u.shift && ![...u.shift.equipment, ...u.shift.abilities].some(Boolean)) delete u.shift; bs = !bs; draw() }, 'shift')].filter(Boolean) : [])),
+      ...(x?.nv ? [toggle('NV+', x.nv == 2, form(x, 3 - x.nv, false), () => change(3 - x.nv)), toggle('Brave Shift', x.shift, form(x, x.nv, !x.shift), () => { bs = !bs; draw() }, 'shift')].filter(Boolean) : [])),
     el('div', { className: 'body' }, el('div', {}, el('div', { className: 'top' }, big, el('div', {},
       el('div', { className: 'fields' }, el('label', { style: 'grid-column: 1 / -1' }, 'Friend name', name), ...(x ? [number('Level', u.level, 1, x.level, v => u.level = v), number('Limit burst', u.lb_level, 1, Math.max(1, x.lb), v => u.lb_level = v), number('Rank', f.rank, 1, 200, v => f.rank = v)] : [])),
       ...(x ? [el('div', { className: 'stats', id: 'stats' }), el('div', { className: 'note' }, 'With abilities and EX awakening, before battle. A friend\'s esper adds nothing.'), el('div', { className: 'types' }, ...Object.keys(TYPE).map(t => typeIcon(t, x.types.includes(t) ? '' : 'no')))] : []))),
-    ...(x ? [el('div', { className: 'warn', id: 'warn', role: 'alert', hidden: true }), el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Unit' }, ...Object.keys(parts).map(p => el('button', { className: 'tab', role: 'tab', 'aria-selected': p == part, onclick: () => { part = p; draw() } }, p))), el('div', { className: 'slots' }, ...parts[part]())] : [])), x && el('div', { className: 'power', id: 'power' }))))
+    ...(x ? [el('div', { className: 'warn', id: 'warn', role: 'alert', hidden: true }), autoPanel(f, v), el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Unit' }, ...Object.keys(parts).map(p => el('button', { className: 'tab', role: 'tab', 'aria-selected': p == part, onclick: () => { part = p; draw() } }, p))), el('div', { className: 'slots' }, ...parts[part]())] : [])), x && el('div', { className: 'power', id: 'power' }))))
   $('main').querySelectorAll('button').forEach(b => b.type = 'button'); if (x) { if (shown) drawPower(shown); checkUnit() } // the last numbers stay until the new ones are here
 }
+
+// Auto build, Unit search and Encyclopedia: the logic of FFBE Equip Reborn (builder/), loaded when it is first needed.
+let engine, job
+const builder = () => engine ??= (async () => {
+  const get = async name => { const r = await fetch(`builder/${cat.built}/${name}`); if (!r.ok) throw new Error('the builder was updated. Load this page again.'); return r.json() }
+  const E = await import(new URL(`builder/${cat.built}/engine.js`, location.href)); await E.load(get); return E
+})().catch(e => { engine = undefined; throw e })
+const inGame = () => new Set([...Object.keys(cat.gear), ...Object.keys(cat.abilities), ...Object.keys(cat.cards)])
+const goals = {} // what was chosen for each form: { goal, casts }
+const loadForm = (E, f, id) => { const shift = cat.units[id].shift; return E.unit(shift ? f.unit.master_id : id, shift) }
+function autoPanel(f, v) {
+  const box = el('div', { className: 'auto', role: 'group', 'aria-label': 'Auto build' })
+  if (job) { box.append(el('span', {}, 'Building ', job.name), el('progress', { id: 'progress', max: 100, value: job.percent, 'aria-label': 'Auto build' }), el('button', { className: 'btn red', onclick: () => job.stop() }, 'Stop')); return box }
+  const goal = el('select', { 'aria-label': 'Auto build for' }, el('option', {}, 'Loading goals…')), go = el('button', { className: 'btn', disabled: true }, 'Auto build'), casts = el('span', { style: 'display: contents' })
+  const { card, esper } = shared(f, v.master_id), kept = [cat.cards[card]?.name, esper].filter(Boolean)
+  box.append('For', goal, casts, jpBox(), go, ...(kept.length ? [el('span', { className: 'note', style: 'flex: 1 0 100%' }, `Keeps ${kept.join(' and ')}, which the other form uses too`)] : []))
+  ;(async () => {
+    const E = await builder(), u = await loadForm(E, f, v.master_id); if (!box.isConnected) return
+    if (!u) return box.replaceChildren('Auto build does not know this unit.')
+    const all = E.goals(u), own = g => /^(LB|MULTICAST_|SKILL_)/.test(g.value), now = goals[v.master_id] ??= { goal: E.usualGoal(u), casts: [] }
+    const group = (label, list) => el('optgroup', { label }, ...list.map(g => el('option', { value: g.value, disabled: g.disabled }, g.label, g.note ? ` (${g.note})` : '')))
+    goal.replaceChildren(group('Damage and stats', all.filter(g => !own(g)).reverse()), group('Limit burst and abilities', all.filter(own))); goal.value = now.goal
+    const show = () => { // which abilities a multicast uses
+      const c = E.casts(u, now.goal); if (c) now.casts = Array.from({ length: c.times }, (_, i) => c.choices.some(x => x.value == now.casts[i]) ? now.casts[i] : c.choices[0]?.value)
+      casts.replaceChildren(...(c ? now.casts.map((id, i) => { const s = el('select', { 'aria-label': `Cast ${i + 1}` }, ...c.choices.map(x => el('option', { value: x.value }, x.label))); s.value = id; s.onchange = () => now.casts[i] = s.value; return s }) : []))
+    }
+    goal.onchange = () => { now.goal = goal.value; now.casts = []; show() }; show()
+    go.disabled = false; go.onclick = () => autoBuild(E, u, f, v.master_id, goal.selectedOptions[0].text).then(ok => ok && lopsided(f) && askOther(f))
+  })().catch(e => box.isConnected && box.replaceChildren('Auto build could not load: ' + e.message))
+  return box
+}
+// Both forms of a unit have the same vision card and esper, so once one form has gear, the other is built around them.
+function shared(f, id) { const u = f.unit; return bare(cat.units[id].shift ? u : u.shift) ? {} : { card: u.vision_card || undefined, esper: cat.espers[u.esper]?.name } }
+async function autoBuild(E, u, f, id, label) { // -> whether there is a build
+  const shift = cat.units[id].shift, started = performance.now(), { card, esper } = shared(f, id); let stopped
+  job = { name: cat.units[id].name, percent: 0, stop: () => { stopped = true; E.stop() } }; draw(); say(`Looking for the best build: ${label}`)
+  try {
+    const r = await E.autoBuild(u, { goal: goals[id].goal, casts: goals[id].casts, jp: jpOn(), known: inGame(), card, esper }, n => { job.percent = n; if ($('progress')) $('progress').value = n })
+    job = undefined; if (!r) { draw(); return say(stopped ? 'Stopped before a build was found' : 'No build fits this goal', !stopped) }
+    if (!friends.includes(f) || f.unit.master_id != (shift ? form(cat.units[id], cat.units[id].nv, false) : id)) { draw(); return say('The unit was changed meanwhile, so the build was not used', true) }
+    if (shift && !f.unit.shift) shifted(f.unit)
+    Object.assign(shift ? f.unit.shift : f.unit, { equipment: r.equipment, abilities: r.abilities })
+    if (!card) f.unit.vision_card = r.card; const beast = Object.keys(cat.espers).find(i => cat.espers[i].name == r.esper); if (beast && !esper) f.unit.esper = +beast
+    changed(); draw(); say(`${stopped ? 'Best build so far' : 'Best build'}, ${label}: ${Math.floor(r.value).toLocaleString()} (${((performance.now() - started) / 1000).toFixed(1)} s). Not saved yet`); return true
+  } catch (e) { job = undefined; draw(); say('No build: ' + e.message, true) }
+}
+// A unit with gear on one form only: which form is empty, by id. `left`: friends whose empty form was saved or skipped on purpose.
+let left = new WeakSet()
+function lopsided(f) {
+  const u = f.unit, x = cat.units[u.master_id], id = x && form(x, x.nv, true); if (!id || left.has(f) || bare(u) == bare(u.shift)) return
+  return bare(u) ? String(u.master_id) : id
+}
+async function askOther(f) { // -> whether to go on
+  const id = lopsided(f), u = f.unit, shift = cat.units[id].shift, from = shift ? u : u.shift, called = shift ? 'Brave Shift' : 'normal', box = $('half')
+  const { fits } = await call('unit', { ...u, master_id: +id, equipment: from.equipment, abilities: from.abilities }), lost = from.equipment.filter((g, i) => g && !fits.equipment[i]).map(g => cat.gear[g].name)
+  const put = worn => { if (shift) u.shift = worn; else Object.assign(u, worn); changed() }, look = () => { view = 'friends'; at = friends.indexOf(f); bs = shift; shown = undefined; draw() }
+  $('halfwhat').textContent = `Warning: ${f.display_name}`; $('halftext').textContent = `You have not equipped anything on the ${called} form (${cat.units[id].name}). Are you sure you want to continue?`
+  $('halflost').textContent = lost.length ? `Copy leaves out what this form cannot wear: ${lost.join(', ')}.` : ''; $('halfcopy').disabled = bare(fits)
+  box.showModal(); const answer = await new Promise(done => { box.onsubmit = e => done(e.submitter.value); box.oncancel = () => done('') }) // not onclose: it can come late, when the next question is open already
+  if (answer == 'copy') { put(fits); look(); say(`Copied to the ${called} form${lost.length ? `, without ${lost.join(', ')}` : ''}. Not saved yet`); return true }
+  if (answer == 'skip') { put(nothing()); left.add(f); say('Not saved yet'); return true }
+  if (answer == 'customize') look()
+  if (answer != 'auto') return false
+  look(); try {
+    const E = await builder(), unit = await loadForm(E, f, id); if (!unit) throw new Error('Auto build does not know this form. Use Copy or Customize.')
+    goals[id] ??= { goal: E.usualGoal(unit), casts: [] }; return !!await autoBuild(E, unit, f, id, E.goals(unit).find(g => g.value == goals[id].goal).label)
+  } catch (e) { say(e.message, true); return false }
+}
+function info(title, buttons, body) { // beside the results where there is room for it, else in a window of its own
+  const side = $('main').querySelector('.detail')
+  if (side?.offsetParent) { side.replaceChildren(el('h2', {}, title), ...buttons, ...body); side.scrollTop = 0; return }
+  $('name').textContent = title; $('does').replaceChildren(...buttons); $('about').replaceChildren(...body); if (!$('info').open) $('info').showModal(); $('about').scrollTop = 0
+}
+$('shut').onclick = () => $('info').close()
+const page = (small, title, ...rest) => el('div', { className: 'screen' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, small), el('b', {}, title))), ...rest)
+const pages = {} // kept, so that the filters are still there when you come back
+
+// Unit search and Encyclopedia are the same screen with other filters; which filters there are is in builder/src/engine.ts.
+const SITE = ['dagger', 'sword', 'greatSword', 'katana', 'staff', 'rod', 'bow', 'axe', 'hammer', 'spear', 'harp', 'whip', 'throwing', 'gun', 'mace', 'fist', 'lightShield', 'heavyShield', 'hat', 'helm', 'clothes', 'lightArmor', 'heavyArmor', 'robe', 'accessory'] // in the order of TYPE
+const ELEMENT = ['fire', 'ice', 'lightning', 'water', 'wind', 'earth', 'light', 'dark'], AILMENT = ['poison', 'blind', 'sleep', 'silence', 'paralysis', 'confuse', 'disease', 'petrification', 'death', 'charm', 'stop'] // in the order of cat.elements and cat.ailments
+const CHAIN = ['DR', 'AMoE', 'Pd', 'QH', 'OnS', 'OcS', 'Cs', 'KG', 'AR', 'Tnd', 'Fld', 'Frz', 'CW', 'CWA', 'FB', 'SoK', 'Dsd', 'FP', 'FE', 'GC', 'MR', 'BS', 'AZ', 'Ryu', 'SR', 'AK'] // chain_ability_1.png and on
+function symbol(kind, v) { // the picture of a choice: from the game, or from builder/data.zip where the game has none
+  if (kind == 'ailment' && v.startsWith('break_')) return symbol('break', v.slice(6))
+  if (kind == 'equipment' && SITE.includes(v)) return el('i', { style: `background-image: var(--equip_category_${Object.values(TYPE)[SITE.indexOf(v)][1]})` })
+  if (kind == 'element' && ELEMENT.includes(v)) return el('i', { style: `background-image: var(--sort_btn_att${ELEMENT.indexOf(v) + 1}_2)` })
+  if (kind == 'ailment') { const i = AILMENT.indexOf(v); return el('i', { className: 'bad', style: `background-position: ${-32 * (i < 8 ? i : i + 1)}px 0` }) }
+  if (kind == 'chain') return v == 'chainTag' ? pic('icon_tag.png') : v == 'ExN' ? pic('chain_ability_EN.png') : CHAIN.includes(v) ? pic(`chain_ability_${CHAIN.indexOf(v) + 1}.png`) : v
+  return el('img', { src: `builder/${cat.built}/icons/${kind}-${v}.png`, alt: '' })
+}
+function searchPage(small, title, hint, setup) { // setup(E) -> { panels, find(query), make(x), open(x, query) }
+  const q = el('input', { type: 'search', placeholder: hint, 'aria-label': 'Search' }), chips = el('div', { className: 'chips' }), tabs = el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Filters' }), panels = el('div', { className: 'panels' })
+  const count = el('p', { role: 'status', className: 'count' }, 'Loading…'), found = el('ul', { className: 'results' }), side = el('aside', { className: 'detail', 'aria-label': 'Details' }), flip = el('button', { className: 'btn flip' }), body = el('div', { className: 'search' }, el('div', { className: 'filters' }, tabs, panels), el('div', {}, count, found), side)
+  const query = { text: '', on: {}, set: {} }, parts = [], jp = jpBox(() => show()); let tab, S, asked = 0, wait
+  const has = p => p.rows.some(r => query.on[r.key]?.length), opts = p => query.set[p.rows[0].key] ??= {}
+  const tile = (part, name, art, on, press) => { const b = el('button', { type: 'button', className: 'tile' + (art instanceof Node ? '' : ' word'), title: name, 'aria-label': name, onclick: () => { press(); show() } }, art); part.sync.push(() => b.setAttribute('aria-pressed', on())); return b }
+  const flipIn = (list, v, one) => list.includes(v) ? list.filter(x => x != v) : one ? [v] : [...list, v]
+  const line = (label, ...kids) => el('div', { className: 'line' }, label && el('small', {}, label), el('div', { className: 'tiles' }, ...kids))
+  function panel(p, open) {
+    const part = { p, sync: [] }, more = el('div', { className: 'more' }), several = (label, key, list) => line(label, ...list.map(([v, n]) => tile(part, n, n, () => !!opts(p)[key]?.includes(v), () => opts(p)[key] = flipIn(opts(p)[key] || [], v))))
+    if (p.match) more.append(line('Match', ...[[false, 'Any of them'], [true, 'All of them']].map(([v, n]) => tile(part, n, n, () => !!opts(p).all == v, () => opts(p).all = v))))
+    if (p.casts) { more.append(line('Casts in one turn', ...[1, 2, 3, 4, 5].map(n => tile(part, n == 1 ? 'Any' : `${n} casts`, n == 1 ? 'Any' : '×' + n, () => (opts(p).casts || 1) == n, () => opts(p).casts = n))))
+      more.append(line('', tile(part, 'From the first turn, without having to unlock it', 'From the first turn', () => !!opts(p).early, () => { opts(p).early = !opts(p).early; if ((opts(p).casts || 1) == 1) opts(p).casts = 2 }))) }
+    if (p.least) { const n = el('input', { type: 'number', min: 0, step: p.least, 'aria-label': p.title + ': at least' }); n.oninput = () => { opts(p).least = Math.max(0, n.valueAsNumber || 0); clearTimeout(wait); wait = setTimeout(show, 250) }; part.sync.push(() => { if (document.activeElement != n) n.value = opts(p).least || '' }); more.append(line('At least', n, '%')) }
+    if (p.areas) more.append(several('Target', 'areas', p.areas))
+    if (p.from) more.append(several('Found in', 'from', p.from))
+    part.node = el('details', { open }, el('summary', {}, p.title, part.n = el('b')), ...(p.quick ? [line('', ...p.quick.map(([n, all]) => { const on = () => all.every(v => query.on[p.rows[0].key]?.includes(v)); return tile(part, n, n, on, () => { const now = query.on[p.rows[0].key] || [], rest = now.filter(v => !all.includes(v)); query.on[p.rows[0].key] = on() ? rest : [...rest, ...all] }) }))] : []),
+      ...p.rows.map(r => line(r.label, ...r.values.map(([v, n]) => tile(part, n, r.icon ? symbol(r.icon, v) : n, () => !!query.on[r.key]?.includes(v), () => query.on[r.key] = flipIn(query.on[r.key] || [], v, p.one))))), more)
+    part.sync.push(() => { more.hidden = !has(p); part.n.textContent = p.rows.reduce((n, r) => n + (query.on[r.key]?.length || 0), 0) || '' }); return part
+  }
+  const clear = p => { for (const r of p.rows) delete query.on[r.key]; delete query.set[p.rows[0].key] }
+  function sync() {
+    parts.forEach(x => { x.sync.forEach(f => f()); x.node.hidden = x.p.tab != tab }); const on = parts.filter(x => has(x.p))
+    tabs.replaceChildren(...[...new Set(parts.map(x => x.p.tab))].map(t => { const n = on.filter(x => x.p.tab == t).length; return el('button', { className: 'tab', role: 'tab', 'aria-selected': t == tab, onclick: () => { tab = t; sync() } }, t, n ? ` (${n})` : '') }))
+    const word = ({ p }) => { const o = opts(p); return `${p.title}: ${p.rows.flatMap(r => (query.on[r.key] || []).map(v => (p.rows.length > 1 ? r.label + ' ' : '') + r.values.find(x => x[0] == v)[1])).join(', ')}${o.casts > 1 ? ` ×${o.casts}` : ''}${o.least ? `, ${o.least}% or more` : ''}` }
+    chips.replaceChildren(...on.map(x => el('button', { className: 'chip', title: 'Remove this filter', onclick: () => { clear(x.p); show() } }, word(x))), ...(on.length || query.text ? [el('button', { className: 'clear', onclick: () => { parts.forEach(x => clear(x.p)); q.value = ''; show() } }, 'Clear all')] : []))
+    flip.textContent = body.classList.contains('choosing') ? 'Show results' : `Filters${on.length ? ` (${on.length})` : ''}`
+  }
+  const open = (x, b) => { found.querySelector('[aria-current]')?.removeAttribute('aria-current'); b.setAttribute('aria-current', true); return Promise.resolve(S.open(x, query)).catch(e => say(e.message, true)) }
+  async function show() {
+    query.text = q.value.trim(); query.jp = jpOn(); const mine = ++asked; sync(); let list; try { list = await S.find(query) } catch (e) { return say(e.message, true) }
+    if (mine != asked) return
+    count.textContent = `${list.length.toLocaleString()} found`; if ($('main').contains(body)) $('main').scrollTop = 0
+    fill(found, list, x => { const b = S.make(x); b.onclick = () => open(x, b); return b })
+    if (side.offsetParent) if (list.length) open(list[0], found.querySelector('button')); else side.replaceChildren()
+  }
+  q.oninput = () => { clearTimeout(wait); wait = setTimeout(show, 250) }; flip.onclick = () => { body.classList.toggle('choosing'); sync() }
+  builder().then(E => { S = setup(E); tab = S.panels[0].tab; const seen = new Set(); parts.push(...S.panels.map(p => { const first = !seen.has(p.tab); seen.add(p.tab); return panel(p, first) })); panels.append(...parts.map(x => x.node)); return show() }).catch(e => say('Could not load: ' + e.message, true))
+  const all = page(small, title, el('div', { className: 'bar' }, q, jp, flip, chips), body); all.classList.add('broad')
+  all.again = () => { const box = jp.querySelector('input'); if (S && (box.checked != jpOn() || !side.children.length)) { box.checked = jpOn(); show() } }; return all
+}
+const itemsPage = () => searchPage('Encyclopedia', 'Equipment, abilities and vision cards', 'Search by name, effect, unit or event', E => ({
+  panels: E.itemPanels,
+  find: query => { const ids = E.findItems(query, inGame()), by = STATS.indexOf(query.on.stat?.[0]?.toUpperCase()), own = id => (cat.gear[id] || cat.cards[id])?.stats[by] || 0; if (by >= 0) ids.sort((a, b) => own(b) - own(a)); return ids }, // abilities stay in the builder's order, after them
+  make: id => slot(cat.gear[id] || cat.abilities[id] || cat.cards[id]), open: id => showItem(E, id, cat.gear[id] || cat.abilities[id] || cat.cards[id])
+}))
+function showItem(E, id, x) {
+  const parts = E.about(id), lines = (title, list) => list.length ? [el('h3', {}, title), ...list.map(t => el('p', {}, t))] : []
+  const box = slot(x); box.style.maxWidth = '340px'; box.style.cursor = 'default'
+  info(x.name, [], [box, ...parts.flatMap((p, i) => [...lines(i ? 'It can also do this' : 'Effects', p.does), ...lines(i ? 'When' : 'Limits', p.limits)]), ...lines('Where it is from', parts[0]?.from || [])])
+}
+const ABOUT = ['base', 'max', 'roles', 'equip', 'series', 'versions'] // the filters that are not about skills
+const unitsPage = () => searchPage('Unit search', 'Find a unit by what it can do', 'Search by name or anything a skill says', E => {
+  const rows = Object.fromEntries(E.unitPanels.flatMap(p => p.rows.map(r => [r.key, { icon: r.icon, title: p.title, names: Object.fromEntries(r.values) }]))), own = x => { const u = cat.units[x.id]; return x.shift && form(u, u.nv, true) || x.id }
+  return {
+    panels: E.unitPanels,
+    find: async query => { const list = await E.findUnits(query); if (!list.some(x => x.has.length)) list.sort((a, b) => cat.units[b.id].order - cat.units[a.id].order); return list },
+    make: x => { const u = cat.units[x.id]; return el('button', { className: 'found' }, sprite(own(x), 'small'), el('span', {}, el('b', {}, cat.units[own(x)].name), el('small', {}, rank(u), x.shift && el('span', { className: 'bs', role: 'img', 'aria-label': 'Brave Shift' }), ...x.roles.map(r => { const i = symbol('role', r); i.title = i.alt = rows.roles.names[r]; return i }))),
+      el('span', { className: 'has' }, ...x.has.map(h => { const r = rows[h.key], n = `${r.title}: ${r.names[h.value]}`; return el('span', { title: n }, r.icon && symbol(r.icon, h.value), el('b', { 'aria-label': `${n} ${h.amount}%` }, h.amount + '%'), el('small', {}, h.where)) }))) },
+    open: (x, query) => showUnit(E, x, own(x), query)
+  }
+})
+async function showUnit(E, x, own, query) {
+  const list = await E.skillsOf(x.site, query), any = query.text || Object.keys(query.on).some(k => query.on[k].length && !ABOUT.includes(k)), u = cat.units[own]
+  const add = el('button', { className: 'btn', onclick: () => { $('info').close(); view = 'friends'; const u = cat.units[x.id]; insert(friend(u.name, x.id)); if (x.shift) { bs = true; draw() } } }, 'Add as a friend')
+  info(u.name, [add], [el('div', { className: 'types' }, ...Object.keys(TYPE).map(t => typeIcon(t, u.types.includes(t) ? '' : 'no'))), ...list.map(s => el('div', { className: any && s.match ? 'hit' : '' }, el('h3', {}, s.name, ' ', el('small', {}, s.kind)), ...s.lines.map(t => el('p', {}, t))))])
+}
+const friend = (name, id) => ({ display_name: name.slice(0, 40), rank: 200, unit: { master_id: +id, level: cat.units[id]?.level || 1, lb_level: Math.max(1, cat.units[id]?.lb || 1), esper: 0, esper_rarity: 3, esper_level: 60, vision_card: '', equipment: [0, 0, 0, 0, 0, 0], abilities: [0, 0, 0, 0] } })
 
 function amount(key, label, max) {
   const input = el('input', { type: 'number', min: 0, max, value: wanted[key] || '', placeholder: '0', 'aria-label': 'How many: ' + label }); input.oninput = () => { if (input.valueAsNumber > 0) wanted[key] = input.valueAsNumber; else delete wanted[key]; counted() }; return input
@@ -222,28 +401,39 @@ function drawTopup() {
 }
 async function refresh() { try { const r = await call('owned', { who: gift }); have = r.have; return r.waiting } catch { have = null; return 0 } }
 function draw() {
-  for (const v of ['friends', 'topup']) $('t-' + v).setAttribute('aria-selected', v == view)
-  const f = view == 'friends'; $('side').hidden = !f; $('main').style.gridColumn = f ? '' : '1 / -1'; $('tools').hidden = !f; $('save').textContent = f ? 'Save' : 'Send to in-game mail'; $('save').disabled = f && !dirty
-  if (f) { drawList(); drawFriend() } else drawTopup()
+  for (const v of ['friends', 'units', 'items', 'topup']) $('t-' + v).setAttribute('aria-selected', v == view)
+  const f = view == 'friends'; $('side').hidden = !f; $('main').style.gridColumn = f ? '' : '1 / -1'; $('tools').hidden = !f; $('save').hidden = view == 'units' || view == 'items'; $('save').textContent = f ? 'Save' : 'Send to in-game mail'; $('save').disabled = f && !dirty
+  if (f) { drawList(); drawFriend() } else if (view == 'topup') drawTopup(); else { $('main').replaceChildren(pages[view] ??= view == 'units' ? unitsPage() : itemsPage()); pages[view].again() }
 }
-$('t-friends').onclick = () => { view = 'friends'; draw(); say(dirty ? 'Not saved yet' : '') }
+for (const v of ['friends', 'units', 'items']) $('t-' + v).onclick = () => { view = v; draw(); say(dirty ? 'Not saved yet' : '') }
 $('t-topup').onclick = async () => { const n = await refresh(); view = 'topup'; draw(); if (n && !Object.keys(wanted).length) say(`A top-up is waiting for ${gift}. In the game, open the mail from the home screen.`) }
 function insert(f) { let id = 910000001; while (friends.some(x => x.friend_id == id)) id++; f.friend_id = id; friends.unshift(f); at = 0; shown = bs = undefined; $('find').value = ''; draw(); changed(); $('list').scrollTop = 0; $('main').querySelector('input').select() }
-$('add').onclick = () => insert({ display_name: 'My friend', rank: 200, unit: { master_id: 0, level: 1, lb_level: 1, esper: 0, esper_rarity: 3, esper_level: 60, vision_card: '', equipment: [0, 0, 0, 0, 0, 0], abilities: [0, 0, 0, 0] } })
+$('add').onclick = () => insert(friend('My friend', 0))
 $('preset').onclick = () => pick('Copy a preset', cat.presets.map((f, i) => [i, { ...f, name: f.display_name, text: cat.units[f.unit.master_id].name }]), presetBox, null, null, false, i => insert(structuredClone(cat.presets[i])))
+$('random').onclick = () => { // units that are not in the list yet, each with its best gear (random_friends.json)
+  const group = u => cat.units[u.master_id]?.group, units = new Set(friends.map(f => group(f.unit))), names = new Set(friends.map(f => f.display_name)), any = list => list[Math.floor(Math.random() * list.length)]
+  let n = 0; for (; n < 5 && friends.length < 200; n++) {
+    const unit = any(cat.random.units.filter(u => !units.has(group(u)) && (jpOn() || !cat.units[u.master_id].jp))); if (!unit) break
+    const name = any(cat.random.names.filter(x => !names.has(x))) || cat.units[unit.master_id].name.slice(0, 40)
+    insert({ display_name: name, rank: 150 + Math.floor(Math.random() * 51), unit: structuredClone(unit) }); units.add(group(unit)); names.add(name)
+  }
+  say(n ? `${n} random friends added, not saved yet` : 'No room, or every unit is in the list already', !n)
+}
 $('copy').onclick = () => insert(structuredClone(friends[at]))
 $('top').onclick = () => { friends.unshift(friends.splice(at, 1)[0]); at = 0; draw(); changed() }
 $('remove').onclick = () => { if (!confirm(`Remove ${friends[at].display_name}?`)) return; friends.splice(at, 1); at = Math.max(0, Math.min(at, friends.length - 1)); shown = bs = undefined; draw(); changed() }
 $('save').onclick = async () => {
   if ([...$('main').querySelectorAll('input')].some(i => !i.reportValidity())) return
-  const f = view == 'friends'; $('save').disabled = document.body.inert = true
+  if (job) return say('Auto build is still running', true)
+  const f = view == 'friends'; if (f) for (const x of friends) if (lopsided(x) && !await askOther(x)) return
+  $('save').disabled = document.body.inert = true
   try {
     if (f) { take((await call('save', { who, friends, known })).friends); draw(); say('Saved. In the game, open the companion screen to see it.') }
     else { await call('give', { who: gift, items: wanted }); wanted = {}; drawTopup(); say(`Sent to ${gift}. In the game, open the mail from the home screen and claim it.`) }
   } catch (e) { say((f ? 'Not saved: ' : 'Not sent: ') + e.message, true); $('save').disabled = false }
   document.body.inert = false
 }
-const take = list => { friends = list; known = list.map(f => f.friend_id); dirty = false; at = Math.max(0, Math.min(at, list.length - 1)) }
+const take = list => { friends = list; left = new WeakSet(list.filter(lopsided)); known = list.map(f => f.friend_id); dirty = false; at = Math.max(0, Math.min(at, list.length - 1)) }
 const listName = n => n == '*' ? "Everyone's friends" : n == cat.me ? 'My friends' : `${n}'s friends`
 async function open(list) { take((await call('list', { who: list })).friends); who = $('whose').value = list; shown = bs = undefined; draw() }
 $('whose').onchange = async () => {
@@ -263,12 +453,12 @@ function decode(text) { // from a link or its last part; throws if it is no buil
   return { display_name: name.trim(), rank: n[1], friend_id: 0, unit: u }
 }
 function sharing(title, text, friend, made) { // friend: what to add, or a function that finds out
-  $('sharewhat').textContent = title; $('sharetext').textContent = text; $('told').textContent = ''; $('qr').hidden = true; $('linkbox').hidden = false
+  $('sharewhat').textContent = title; $('sharetext').textContent = text; $('told').textContent = ''; $('qr').hidden = true; $('linkbox').hidden = !made; $('textbox').hidden = $('toqr').hidden = typeof friend != 'function'
   $('to').replaceChildren(...['*', ...cat.players].map(n => el('option', { value: n }, listName(n)))); $('to').value = made ? '*' : cat.me; $('link').readOnly = !!made; $('link').value = made || ''
   $('send').onclick = async () => {
     const to = $('to').value; $('send').disabled = true
     try {
-      const f = typeof friend == 'function' ? friend() : friend; await call('add', { who: to, friend: f }); $('told').textContent = `${f.display_name} is now in: ${listName(to)}.`
+      const f = typeof friend == 'function' ? await friend() : friend; await call('add', { who: to, friend: f }); $('told').textContent = `${f.display_name} is now in: ${listName(to)}.` + (f.missing?.length ? ` Not in this game, so left empty: ${f.missing.join(', ')}` : '')
       if (to == who) { if (dirty) { const mine = friends, was = known; const now = (await call('list', { who })).friends; friends = [...mine, ...now.filter(x => !was.includes(x.friend_id))]; known = now.map(x => x.friend_id); drawList() } else { take((await call('list', { who })).friends); draw() } }
     } catch (e) { $('told').textContent = 'Not added: ' + e.message }
     $('send').disabled = false
@@ -277,14 +467,32 @@ function sharing(title, text, friend, made) { // friend: what to add, or a funct
 }
 $('share').onclick = async () => {
   const f = structuredClone(friends[at]), u = cat.units[f.unit.master_id]; if (!u) return say('Choose a unit first', true)
-  const link = (/^(localhost|127\.)/.test(location.hostname) ? cat.home : location.origin) + '/friends/#b=' + encode(f)
-  sharing(`Share ${f.display_name || 'this friend'} (${u.name})`, 'Scan this with a phone camera on your Wi-Fi, or send the link.', f, link); $('link').onfocus = () => $('link').select()
+  const link = linkOf(f); sharing(`Share ${f.display_name || 'this friend'} (${u.name})`, 'Scan this with a phone camera on your Wi-Fi, or send the link.', f, link); $('link').onfocus = () => $('link').select()
+  await drawQr(link)
+}
+const linkOf = f => (/^(localhost|127\.)/.test(location.hostname) ? cat.home : location.origin) + '/friends/#b=' + encode(f)
+async function drawQr(link) {
   try {
     const { lines } = await call('code', { text: link }), n = lines[0].length, m = 4, c = $('qr'), d = c.getContext('2d'); c.width = c.height = (n + 2 * m) * 4; d.fillStyle = '#fff'; d.fillRect(0, 0, c.width, c.width); d.fillStyle = '#000'
     lines.forEach((l, y) => [...l].forEach((x, i) => { if ('█▀'.includes(x)) d.fillRect((i + m) * 4, (2 * y + m) * 4, 4, 4); if ('█▄'.includes(x)) d.fillRect((i + m) * 4, (2 * y + 1 + m) * 4, 4, 4) })); c.hidden = false
   } catch (e) { $('told').textContent = 'No QR code: ' + e.message }
 }
-const importing = () => { $('link').onfocus = null; sharing('Import a build', 'Paste the link of a build. A QR code opens here by itself when you scan it with the camera.', () => decode($('link').value)) }
+// A build from the text that FFBE Equip Reborn makes (Share this build, Text); both forms of a unit can be in it.
+async function fromText(text) {
+  if (/#b=|^\s*1\.\d+\./.test(text)) return decode(text)
+  if (!text.trim()) throw new Error('paste a link or a text first.')
+  const E = await builder(), list = E.fromText(text), id = list[0].unit, f = { ...friend(cat.units[id].name, id), friend_id: 0, missing: list.flatMap(b => b.missing) }
+  const has = (all, i) => !i || all[i] ? i || 0 : (f.missing.push(all == cat.gear ? 'a piece of equipment' : 'an ability'), 0)
+  for (const b of list.filter(b => b.unit == id)) {
+    const worn = { equipment: b.equipment.map(i => has(cat.gear, i)), abilities: b.abilities.map(i => has(cat.abilities, i)) }
+    if (!b.shift) Object.assign(f.unit, worn); else { f.unit.shift = worn; if (!list.some(o => !o.shift)) Object.assign(f.unit, { equipment: fitting({ ...f.unit, ...worn }), abilities: worn.abilities }) }
+    if (cat.cards[b.card]) f.unit.vision_card = b.card; else if (b.card) f.missing.push('the vision card')
+    f.unit.esper = +Object.keys(cat.espers).find(i => cat.espers[i].name == b.esper) || f.unit.esper
+  }
+  return f
+}
+const importing = () => { $('pasted').value = ''; sharing('Import a build', 'Paste the link of a build, or the text of one from FFBE Equip Reborn (Share this build, then Text). A QR code opens here by itself when you scan it with the camera.', () => fromText($('pasted').value)) }
+$('toqr').onclick = async () => { try { const f = await fromText($('pasted').value); $('link').value = linkOf(f); $('linkbox').hidden = false; $('link').readOnly = true; $('link').onfocus = () => $('link').select(); $('told').textContent = f.missing?.length ? `Not in this game, so left empty: ${f.missing.join(', ')}` : ''; await drawQr($('link').value) } catch (e) { $('told').textContent = 'No QR code: ' + e.message } }
 $('import').onclick = importing
 function scanned() { // opened from a QR code
   if (!location.hash.startsWith('#b=')) return; const text = location.hash; say(''); history.replaceState(0, '', location.pathname)
