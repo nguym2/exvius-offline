@@ -42,7 +42,7 @@ shows an address and its QR code. Open it on a phone or computer on the same Wi-
 without a window and without sound here; picture, sound, typing and the game's own pages are in the browser. Control-C stops everything.
 
 - **Players:** the first start asks you for a username and PIN for the save in `data/`, the one the window also uses, so only one
-  of the two can be open. That player is the owner. Others choose **I am new: make my save** on the sign-in page (up to 10
+  of the two can be open. That player is the owner. Others choose **Create an account** on the sign-in page (up to 10
   players); their saves are in `players/NAME/data`.
 - **PIN:** 4 to 8 digits. After 5 wrong ones there is a wait that doubles each time. `run.sh web pin NAME` sets a new PIN and
   signs that player out everywhere. A browser stays signed in until **Sign out**.

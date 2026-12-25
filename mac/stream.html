@@ -13,13 +13,22 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; } iframe
 #say { grid-area: 1 / 1; z-index: 1; } #say:empty { display: none; } dialog::backdrop { background: #0008; }
 dialog input { display: block; box-sizing: border-box; width: 100%; margin: 12px 0; padding: 8px; font: inherit; } dialog button { font: inherit; padding: 6px 18px; margin: 0 4px; }
 #top { position: fixed; left: 4px; top: max(4px, env(safe-area-inset-top)); z-index: 1; display: flex; gap: 4px; align-items: center; font-size: 11px; } #speed:not(:empty) { background: #000a; padding: 2px 6px; border-radius: 4px; pointer-events: none; }
-#home { grid-area: 1 / 1; z-index: 2; width: min(88vw, 320px); display: grid; gap: 12px; } #home h1 { font-size: 24px; margin: 0; text-align: center; } #home form, #home div { display: grid; gap: 12px; } #home label { display: grid; gap: 4px; }
+#home { grid-area: 1 / 1; z-index: 2; box-sizing: border-box; width: min(92vw, 360px); max-height: 100dvh; overflow: auto; padding: 24px; display: grid; gap: 14px; background: #04194b; border: 1px solid #35558a; border-radius: 14px; } #home h1 { font-size: 24px; margin: 0; text-align: center; } #home form, #home div { display: grid; gap: 12px; } #home label { display: grid; gap: 4px; }
 #home input, #home button { font: inherit; padding: 11px; border-radius: 8px; border: 1px solid #4a78b8; background: #03112f; color: #fff; } #home button { background: #17407e; font-weight: 600; } #home button.quiet { background: none; font-weight: 400; } #who { list-style: none; margin: 0; padding: 0; } #who li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 14px; } #who i { width: 9px; height: 9px; border-radius: 50%; background: #56688a; } #who .playing i { background: #58d68d; } #who .paused i { background: #f0c24b; } #who span { margin-left: auto; color: #a9c4ee; } #problem { color: #ffb0a8; margin: 0; text-align: center; } #problem:empty { display: none; }
+#home input[aria-invalid=true] { border-color: #ff8a7e; } #home small, #home details { font-size: 13px; color: #a9c4ee; } #home p { margin: 0; text-align: center; font-size: 14px; } #home label.tick { display: flex; align-items: center; gap: 8px; font-size: 14px; } .tick input { width: 18px; height: 18px; margin: 0; }
+#home button.link { background: none; border: 0; padding: 8px 4px; color: #8fc0ff; text-decoration: underline; } #home summary { cursor: pointer; padding: 4px 0; } #home [inert] { opacity: .6; }
 #menu { font: inherit; color: inherit; background: #000a; border: 1px solid #35558a; border-radius: 4px; padding: 4px 8px; } :focus-visible { outline: 3px solid #ffd95a; } [hidden] { display: none !important; }
 </style>
-<main id="home"><h1>Exvius</h1>
-<form id="login" hidden><label>Username<input id="name" autocomplete="username" autocapitalize="off" maxlength="20" required></label><label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,8}" title="4 to 8 digits" maxlength="8" required></label><button>Sign in</button><button class="quiet" id="new" type="button">I am new: make my save</button></form>
-<div id="hello" hidden><button id="play">Play</button><ul id="who" aria-label="Who is playing"></ul><button id="friends">Friends, lapis &amp; tickets</button><button id="admin">Players &amp; updates</button><button class="quiet" id="out">Sign out</button></div><p id="problem" role="alert"></p></main>
+<main id="home"><h1 id="heading">Exvius</h1><p id="problem" role="alert"></p>
+<form id="login" novalidate hidden>
+<label>Username<input id="name" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" aria-describedby="problem"><small class="new">Up to 20 letters, digits, spaces or dashes</small></label>
+<label>PIN<input id="pin" type="password" inputmode="numeric" maxlength="8" aria-describedby="problem"><small class="new">4 to 8 digits</small></label>
+<label class="new">Confirm PIN<input id="again" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" aria-describedby="problem"></label>
+<label class="tick"><input id="see" type="checkbox">Show PIN</label>
+<button id="send"></button>
+<details id="forgot"><summary>Forgot your PIN?</summary>Ask the person who runs this game. They can set a new one under Players &amp; updates.</details>
+<p><span id="other"></span> <button class="link" id="swap" type="button"></button></p></form>
+<div id="hello" hidden><button id="play">Play</button><ul id="who" aria-label="Who is playing"></ul><button id="friends">Friends, lapis &amp; tickets</button><button id="admin">Players &amp; updates</button><button class="quiet" id="out">Sign out</button></div></main>
 <div id="stage" hidden><canvas id="game" width="640" height="1136" aria-label="The game"></canvas></div><div id="say" role="status"></div><div id="top"><button id="menu" hidden>Menu</button><span id="speed"></span></div>
 <dialog id="ask"><form method="dialog"><label><span id="title"></span><input id="text" autocomplete="off"></label><button value="ok">OK</button><button value="" id="no" formnovalidate>Cancel</button></form></dialog>
 <script>
@@ -97,7 +106,7 @@ setInterval(() => { if (!live) return // delay: from a touch here until the firs
   $('speed').textContent = `${frames} fps · ${(bytes * 8 / 1e6).toFixed(0)} Mbit/s` + (delay ? ` · ${delay.toFixed(0)} ms delay` : ''); frames = bytes = 0
 }, 1000)
 function signedOut() { localStorage.removeItem("signin"); localStorage.removeItem('player'); localStorage.removeItem('owner'); key = undefined; say(''); home() }
-function home() { $('home').hidden = false; $('stage').hidden = $('menu').hidden = true; $('login').hidden = !!key; $('hello').hidden = !key; $('admin').hidden = !localStorage.owner; $('play').textContent = `Play as ${localStorage.player}`; status() }
+function home() { $('home').hidden = false; $('stage').hidden = $('menu').hidden = true; $('login').hidden = !!key; $('hello').hidden = !key; form(false); $('admin').hidden = !localStorage.owner; $('play').textContent = `Play as ${localStorage.player}`; status() }
 async function status() { // who is playing; only asked for while somebody looks at it
   if (!key || $('home').hidden || document.hidden) return
   try {
@@ -111,18 +120,30 @@ const editor = to => { $('problem').textContent = 'Opening...'; location.href = 
 addEventListener('pageshow', () => $('problem').textContent = '')
 $('friends').onclick = () => editor('/friends/'); $('admin').onclick = () => location.href = '/admin'; $('out').onclick = signedOut
 $('menu').onclick = () => location.href = '/' // the game pauses when nobody is connected
-async function enter(path) {
-  if (!$('login').reportValidity()) return
-  const name = $('name').value.trim(), pin = $('pin').value; if (path == '/new' && prompt(`Make a new save for "${name}"? Type the PIN once more to confirm.`) !== pin) { $('problem').textContent = 'Nothing was made: the PINs were not the same.'; return }
-  $('problem').textContent = path == '/new' ? 'Making your save...' : ''; $('home').inert = true
+let making = false // the form makes a new account instead of signing in
+function form(make) {
+  making = make; $('heading').textContent = key ? 'Exvius' : make ? 'Create your account' : 'Sign in to Exvius'; for (const x of document.querySelectorAll('.new')) x.hidden = !make
+  $('send').textContent = make ? 'Create account' : 'Sign in'; $('other').textContent = make ? 'Already have an account?' : 'New here?'; $('swap').textContent = make ? 'Sign in' : 'Create an account'
+  $('forgot').hidden = make; $('pin').autocomplete = make ? 'new-password' : 'current-password'; $('pin').value = $('again').value = ''; $('see').checked = false; $('see').onchange(); wrong('')
+}
+function wrong(text, field) { $('problem').textContent = text; for (const x of ['name', 'pin', 'again']) $(x).ariaInvalid = x == field; if (field) $(field).focus() }
+$('see').onchange = () => $('pin').type = $('again').type = $('see').checked ? 'text' : 'password'
+$('swap').onclick = () => { form(!making); $('name').focus() }
+$('login').onsubmit = async e => {
+  e.preventDefault(); const name = $('name').value.trim(), pin = $('pin').value, path = making ? '/new' : '/login'
+  if (!name) return wrong('Enter a username.', 'name')
+  if (!/^[0-9]{4,8}$/.test(pin)) return wrong('A PIN is 4 to 8 digits.', 'pin')
+  if (making && pin != $('again').value) return wrong('The PINs are not the same.', 'again')
+  wrong(''); $('login').inert = true; $('send').textContent = making ? 'Creating your account...' : 'Signing in...'
+  let failed
   try {
     const r = await fetch(path, { method: 'POST', body: JSON.stringify({ name, pin }) }), a = await r.json(); if (!r.ok) throw new Error(a.error)
-    key = localStorage.signin = a.key; localStorage.player = a.name; localStorage.owner = a.owner ? 1 : ''; $('problem').textContent = ''; $('pin').value = ''
-    if (location.hash.startsWith('#friends')) editor('/friends/#' + location.hash.slice(8)); else { home(); if (asked == a.name) $('play').click() }
-  } catch (e) { $('problem').textContent = e instanceof TypeError ? 'Cannot reach the Mac.' : e.message }
-  $('home').inert = false
+    key = localStorage.signin = a.key; localStorage.player = a.name; localStorage.owner = a.owner ? 1 : ''
+  } catch (e) { failed = e instanceof TypeError ? 'Cannot reach the Mac.' : e.message }
+  $('login').inert = false; $('send').textContent = making ? 'Create account' : 'Sign in'
+  if (failed) return wrong(failed, /^(That|A) username/.test(failed) ? 'name' : /PIN/.test(failed) ? 'pin' : null)
+  home(); if (location.hash.startsWith('#friends')) editor('/friends/#' + location.hash.slice(8)); else if (asked == localStorage.player) $('play').click()
 }
-$('login').onsubmit = e => { e.preventDefault(); enter('/login') }; $('new').onclick = () => enter('/new')
 const asked = decodeURIComponent(location.pathname.match(/^\/user\/([^/]+)/)?.[1] ?? '') // /user/NAME goes straight to that player's game
 home(); if (asked && asked == localStorage.player && key) $('play').click(); else $('name').value = asked
 </script>
