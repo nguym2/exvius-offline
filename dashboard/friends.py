@@ -300,7 +300,7 @@ def catalogue():
                                  
                                   'stats': [int(r[k].split(',')[1] or 0) for k in UNIT_STATS]} for r in mst('VISION_CARD')},
         'espers': {r['Iwfx42Wo']: {'name': beast_names[r['Iwfx42Wo']], 'icon': r['79YMZxpD']} for r in mst('BEAST')},
-        'tickets': tickets(icon), 'materials': materials(icon), 'castle': castle_abilities(),
+        'tickets': tickets(icon), 'materials': materials(icon, japan), 'castle': castle_abilities(),
         'races': list(text('TRIBE').values()), 'elements': ELEMENTS, 'ailments': AILMENTS,
     }, powers(unit_rows, passive, rules, learned)
 
@@ -380,30 +380,40 @@ def castle_abilities():
 
 
 def tickets(icon):
-    """Everything a summon banner in this game can cost besides lapis, with the banners that take it."""
+    """Everything a summon banner in this game can cost besides lapis, with the banners that take it, how many it takes ('price')
+    and how many units come out ('draws'), both as [least, most], and how many of those are NV for certain."""
     kinds = {'20': (text('ITEM_NAME'), {r['tL6G9egd']: icon(r) for r in rows('mst_decoded/F_ITEM_MST')}),
              '23': (text('IMPORTANT_ITEM_NAME'), {r['2dfixko3']: icon(r) for r in rows('mst_decoded/F_IMPORTANT_ITEM_MST')})}
     groups, out = {}, {}
     for r in rows('mst_decoded/F_TICKET_MST'):
         groups.setdefault(r['zF6QIY2r'], []).append((r['89EvGKHx'], r['tL6G9egd']))
 
-    def costs(x):
+    def costs(x, draws=1, nv=0):
         if isinstance(x, dict):
+            draws, sure, pool = x.get('draws', draws), x.get('guarantee') or {}, x.get('pool')
+            if 'draws' in x:  # a banner, or a step of one
+                nv = sure.get('count', 1) if sure.get('rarity') == 7 else 0
+                units = pool.get('tiers') if isinstance(pool, dict) else pool
+                if units and all(u.get('rarity') == 7 for u in units):
+                    nv = draws
             if x.get('kind') in ('item', 'important') and 'item_id' in x:
-                yield ('20' if x['kind'] == 'item' else '23'), str(x['item_id']), bool(x.get('is_coin'))
+                yield ('20' if x['kind'] == 'item' else '23'), str(x['item_id']), bool(x.get('is_coin')), x.get('amount', 1), draws, nv
             for kind, item in groups.get(str(x.get('ticket_group_id')), []):
-                yield kind, item, False
+                yield kind, item, False, 1, draws, nv
         for v in x.values() if isinstance(x, dict) else x:
             if isinstance(v, (dict, list)):  # the lists of units are long, and hold only numbers
-                yield from costs(v)
+                yield from costs(v, draws, nv)
     for part in ('authored', 'catalogue', 'community', 'named', 'raid', 'standard'):
         with open(os.path.join(MAC, 'assets/rules/gacha_%s.json' % part), encoding='utf-8') as f:
             for banner in json.load(f)['banners']:
-                for kind, item, coin in costs(banner):
+                for kind, item, coin, price, draws, nv in costs(banner):
                     names, pictures = kinds[kind]
                     if item not in pictures:
                         continue
-                    t = out.setdefault(kind + ':' + item, {'name': names.get(item, item), 'icon': pictures[item], 'coin': False, 'banners': []})
+                    t = out.setdefault(kind + ':' + item, {'name': names.get(item, item), 'icon': pictures[item], 'coin': False, 'banners': [], 'price': [price] * 2, 'draws': [draws] * 2, 'nv': nv})
+                    for k, n in (('price', price), ('draws', draws)):
+                        t[k] = [min(t[k][0], n), max(t[k][1], n)]
+                    t['nv'] = min(t['nv'], nv)
                     t['coin'] = t['coin'] or coin or part == 'raid'
                     if banner['name'] not in t['banners']:
                         t['banners'].append(banner['name'])
@@ -420,7 +430,7 @@ FODDER = {**{'90000%d301' % n: '' for n in range(6)}, **{'903001%d02' % n: '' fo
 RARE = ('106200100', '106211240', '900000001', '235018200', '1209001426', '240000100')
 
 
-def materials(icon):
+def materials(icon, japan):
     """What the game takes to raise espers, awaken abilities, raise the EX awakening and awaken units, each from its own list of costs, and a few rare items."""
     names, items, out = text('ITEM_NAME'), {r['tL6G9egd']: r for r in rows('mst_decoded/F_ITEM_MST')}, {}
     costs = lambda table, field: (x.split(':')[1] for r in mst(table) for x in r[field].split(',') if x.startswith('20:'))
@@ -428,6 +438,16 @@ def materials(icon):
                      ('ex', costs('NV_EX_CLASS_UP', 'KCk8u0am')), ('unit', costs('UNIT_CLASS_UP', 'KCk8u0am'))):
         for i in sorted(set(ids) & set(items), key=int):
             out.setdefault('20:' + i, {'name': names.get(i, i).strip(), 'icon': icon(items[i]), 'for': []})['for'].append(use)
+    takers = {}
+    for table, unit in (('UNIT_CLASS_UP', '3HriTp6B'), ('NV_EX_CLASS_UP', 'JPW8Vs40')):
+        for r in mst(table):
+            for x in r['KCk8u0am'].split(','):
+                takers.setdefault(x.rpartition(':')[0], set()).add(r[unit])
+    for key, x in out.items():
+        # only units of the Japanese version take it, or it is a pearl of one boss: Global raised units to NV+ with the plain Azure Pearl alone
+        x['jp'] = not {'esper', 'ability'} & set(x['for']) and takers[key] <= japan or key.startswith(('20:36000', '20:8820', '20:88299'))
+        if len(takers.get(key, ())) <= 12:
+            x['units'] = sorted(takers.get(key, ()))
     for i in (*RARE, *(i for i in items if names.get(i, '').startswith('Obnixus Drop'))):
         out['20:' + i] = {'name': names[i], 'icon': icon(items[i]), 'for': ['rare']}
     voucher = next(r for r in mst('IMPORTANT_ITEM') if r['2dfixko3'] == '904')
@@ -1041,6 +1061,9 @@ if __name__ == '__main__':
             assert {'Yellow Forticite', 'Healing Purecryst', 'Brave Insignia (FFBE S3)', "Master's Crown"} <= {CAT['materials'][k]['name'] for k in use('ability')}
             assert {'Transcension Pearl', 'Dark Fina Fragment'} <= {CAT['materials'][k]['name'] for k in use('ex')} and "Aileen's Prism" in {CAT['materials'][k]['name'] for k in use('unit')}
             assert {'King Tough Pot', 'Soul Door', 'King Burst Pot', 'King Metal Minituar', 'Emperor Gigantuar', 'Super Trust Moogle (100%)'} <= {CAT['materials'][k]['name'] for k in use('enhance')} and len(use('enhance')) == 20
+            gives = {t['name']: (t['price'][0], t['draws'][1], t['nv']) for t in CAT['tickets'].values()}
+            assert [gives[n] for n in ('NV Guaranteed 10+1 Summon Ticket (3★/4★/5★/NV)', '8th Anniversary NV Guaranteed 11 Summon Ticket', '1/40 NV Summon Ticket', 'Light NV Guaranteed Summon Ticket (2024/1)', 'Guaranteed Ticket (5★/NV)')] == [(1, 11, 1), (1, 11, 11), (40, 1, 1), (1, 1, 1), (1, 1, 0)]
+            assert [(CAT['materials']['20:' + i]['jp'], len(CAT['materials']['20:' + i].get('units', ()))) for i in ('360001000', '882000405', '1209002041')] == [(True, 5), (True, 1), (False, 0)] and not CAT['materials']['20:293000200']['jp']
             assert len(use('rare')) == 20 and {'Star Quartz', 'Omniprism', 'Expansion Voucher', 'Obnixus Drop (Volt)'} <= {CAT['materials'][k]['name'] for k in use('rare')}
             give({**use('ability'), '30:0': 5000000}, CAT, here)  # more than one mail holds
             sent = [f.read_text().splitlines() for f in (here / 'data/gifts').iterdir()]

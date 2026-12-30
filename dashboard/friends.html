@@ -26,7 +26,7 @@ nav > div { padding: 8px; display: grid; gap: 5px; }
 .bs { display: inline-block; width: 30px; height: 17px; margin-left: 5px; vertical-align: -4px; background: var(--button_mini_bs1) center / 100% 100%; }
 .shift { width: 67px; height: 38px; margin-left: 6px; background: var(--button_mini_bs1) center / 100% 100%; filter: grayscale(.8) brightness(.75); } .shift:hover { filter: none; } .shift[aria-pressed=true] { background-image: var(--button_mini_bs2); filter: none; }
 main { overflow: auto; padding: 10px 16px 14px; }
-.screen { max-width: 1280px; margin: auto; } .narrow { max-width: 780px; }
+.screen { max-width: 1280px; margin: auto; }
 .title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 48px; border-bottom: 2px solid #3aa9b8; padding: 3px 16px; background: var(--pagetitlebg) left / auto 100% no-repeat, linear-gradient(90deg, #0a2a2a, #0000); }
 .title > span { flex: 1; } .title b { font-size: 17px; display: block; } .title i { color: #e0b7f0; }
 .body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
@@ -57,7 +57,19 @@ mark { background: #8a5b00; color: #fff; border-radius: 3px; padding: 0 4px; } .
 dialog { width: min(1000px, 96vw); height: 92dvh; padding: 0; border: 2px solid var(--edge); border-radius: 10px; color: #fff; background: #020a2c url(art/image/ui/common/common_bg.png) center / cover; } dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { background: #000b; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; align-items: center; background: #0008; } .bar input { flex: 3 1 200px; } .bar label { white-space: nowrap; } input[type=checkbox] { width: 18px; height: 18px; vertical-align: -3px; accent-color: #3f8cff; } .bar select { flex: 1 1 120px; } .bar b { flex: 1 0 100%; font-size: 18px; }
 #found { flex: 1; overflow: auto; padding: 8px 14px; margin: 0; } #found.units { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #found.units button { font-size: 12.5px; }
-.pick { cursor: default; display: block; } .ticket { display: grid; grid-template-columns: 58px minmax(0, 1fr) 92px; gap: 12px; align-items: center; border: 1px solid #35558a; border-radius: 6px; background: #04194bc0; padding: 8px 12px; } .ticket img { width: 56px; } .ticket summary, .ticket small { color: #b9d0f3; font-size: 13px; } .ticket ul { margin: 4px 0; padding-left: 18px; font-size: 13px; } .tickets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; } .part { margin-top: 14px; } .part > summary { font-weight: bold; font-size: 15px; padding: 6px 2px; cursor: pointer; }
+.pick { cursor: default; display: block; }
+.shop { display: grid; grid-template-columns: 200px minmax(0, 1fr) 300px; gap: 16px; align-items: start; margin-top: 10px; }
+.cats, .panel { position: sticky; top: 0; max-height: calc(100dvh - 110px); overflow: auto; background: #04194bc0; border: 1px solid #35558a; border-radius: 8px; } .panel { padding: 10px 14px; } .panel h2 { font-size: 16px; margin: 0 0 6px; }
+.cats button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 4px 10px; text-align: left; font-weight: 600; border-left: 3px solid #0000; } .cats button:hover { background: #2f6fd040; } .cats [aria-selected=true] { background: #2f6fd0a0; border-color: #ffd95a; } .cats span { flex: 1; } .cats img, .cats .lapis { width: 30px; height: 30px; object-fit: contain; }
+.lapis { display: block; background: var(--icon_dia) center / contain no-repeat; }
+.part { position: relative; margin-bottom: 14px; } .part > summary { font-weight: 600; font-size: 15px; padding: 7px 2px; cursor: pointer; } .part > summary small { color: #b9d0f3; font-weight: 400; margin-left: 7px; } .part > .tile { position: absolute; right: 0; top: 0; }
+.wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.ware { height: 100%; display: grid; grid-template: 1fr auto / 48px minmax(0, 1fr); gap: 7px 10px; padding: 9px 10px; border: 1px solid #35558a; border-radius: 8px; background: #04194bc0; } .ware.chosen { border-color: #ffd95a; background: #17408cc0; } .ware > img, .ware > .lapis { width: 48px; height: 48px; object-fit: contain; } .ware b { overflow-wrap: anywhere; } .ware small { display: block; } .ware small, .ware summary, .ware ul { color: #b9d0f3; font-size: 12.5px; } .ware summary { cursor: pointer; } .ware ul { margin: 4px 0; padding-left: 16px; }
+.ware .tiles { grid-column: 1 / -1; flex-wrap: nowrap; } .ware .tiles input { flex: 1; width: 0; min-width: 62px; height: 32px; text-align: right; } .ware .tile { padding: 0 8px; flex: none; }
+.basket { list-style: none; margin: 0 0 8px; padding: 0; } .basket li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid #35558a80; } .basket img, .basket .lapis { width: 32px; height: 32px; object-fit: contain; } .basket .tile { width: 32px; height: 32px; }
+@media (min-width: 1101px) { #review { display: none; } }
+@media (max-width: 1100px) { .shop { grid-template-columns: 190px minmax(0, 1fr); } .panel { display: none; } }
+@media (max-width: 760px) { .shop { display: block; } .cats { display: flex; top: -10px; z-index: 2; background: #04194b; margin-bottom: 8px; } footer:has(#review:not([hidden])) #status { flex-basis: 100%; } footer:has(#review:not([hidden])) .btn { flex: 1; } .cats button { flex: none; width: auto; border-left: 0; border-bottom: 3px solid #0000; } }
 #tools { display: contents; } footer { grid-column: 1 / 3; padding: 4px 14px; background: #000b; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #status { flex: 1 1 260px; } #status.bad { color: #ff9a90; }
 dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; } .small form { overflow: auto; padding: 14px 16px; display: grid; gap: 10px; } .small h2 { font-size: 17px; margin: 0; } .small p { margin: 0; color: #b9d0f3; } .small canvas { width: min(300px, 100%); justify-self: center; image-rendering: pixelated; border-radius: 6px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .row { display: flex; gap: 6px; align-items: center; } .row > :first-child { flex: 1; } textarea { font: inherit; color: inherit; background: #03112f; border: 1px solid var(--edge); border-radius: 5px; padding: 6px 7px; width: 100%; height: 84px; resize: vertical; }
 .auto { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 2px; padding: 8px 12px; background: #04194b90; border: 1px solid #35558a; border-radius: 8px; } .auto label { white-space: nowrap; } .auto select { flex: 1 1 200px; width: auto; } .auto progress { flex: 1 1 120px; accent-color: #3f8cff; } .auto .btn { border-width: 9px; }
@@ -85,7 +97,7 @@ dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; 
 <header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-units">Unit search</button><button class="tab" role="tab" id="t-items">Encyclopedia</button><button class="tab" role="tab" id="t-topup">Lapis &amp; items</button><button class="tab" id="play" hidden style="margin-left: auto; position: sticky; right: 0; background-color: #020a2c; box-shadow: 0 0 6px 4px #020a2c">Game</button></header>
 <nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="random" class="btn">10 random friends</button><button id="import" class="btn">Import a build</button><label id="freshbox"><input type="checkbox" id="fresh"> Random friends in the game</label><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
 <main id="main"></main>
-<footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="save" class="btn">Save</button></footer>
+<footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="review" class="btn" hidden>Review</button><button id="save" class="btn">Save</button></footer>
 <dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Include JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
 <dialog id="sharing" class="small" aria-labelledby="sharewhat"><form method="dialog"><h2 id="sharewhat"></h2><p id="sharetext"></p><canvas id="qr" role="img" aria-label="QR code of this build"></canvas>
 <label id="linkbox">Link <input id="link" autocomplete="off"></label><label id="textbox">Link or text <textarea id="pasted" spellcheck="false"></textarea></label><button id="toqr" type="button" class="btn">Make a QR code</button><label>Add a copy to</label><div class="row"><select id="to" aria-label="Add a copy to"></select><button id="send" type="button" class="btn">Add</button></div><p id="told" role="status"></p><button class="btn">Close</button></form></dialog>
@@ -469,57 +481,97 @@ async function showUnit(E, x, own, query) {
 }
 const friend = (name, id) => ({ display_name: name.slice(0, 40), rank: 200, unit: { master_id: +id, level: cat.units[id]?.level || 1, lb_level: Math.max(1, cat.units[id]?.lb || 1), esper: 0, esper_rarity: 3, esper_level: 60, vision_card: '', equipment: [0, 0, 0, 0, 0, 0], abilities: [0, 0, 0, 0] } })
 
-function amount(key, label, max) {
-  const input = el('input', { type: 'number', min: 0, max, value: wanted[key] || '', placeholder: '0', 'aria-label': 'How many: ' + label }); input.oninput = () => { if (input.valueAsNumber > 0) wanted[key] = input.valueAsNumber; else delete wanted[key]; counted() }; return input
-}
 const owns = key => have ? `${gift == cat.me ? 'You have' : gift + ' has'} ${(have[key] || 0).toLocaleString()}` : '' // only the owner sees what others have
-const counted = () => { const n = Object.keys(wanted).length; $('save').disabled = !n; say(n ? `${n} to send` : '') }
-const SECTIONS = { // each tab, and the parts its items fall in: the first that fits
-  'Lapis & gil': [],
-  Summoning: [['Summon tickets', t => t.banners && !t.coin], ['Raid and event coins', t => t.coin]],
-  'Pots & moogles': [['Stat pots', t => /^King (Tough|Magi|Power|Shield|Smart|Soul) Pot/.test(t.name)], ['Stat doors', t => / Door$/.test(t.name)], ['Level and limit burst', t => /Burst Pot|Minituar/.test(t.name)], ['Over-level', t => /Gigantuar/.test(t.name)], ['Trust moogles', () => true]],
-  'Vision cards': [['For leveling cards', (t, key) => key == '27:900020101'], ['Cards', t => !t.jp], ['Cards only the Japanese version has', () => true]],
-  'Special items': [['Quartz, prisms and slots', t => !/^(Obnixus|Dark Matter|Xenostone)/.test(t.name)], ['Dark Matter and Xenostone Shards', t => !/^Obnixus/.test(t.name)], ['Obnixus Drops', () => true]],
-  Espers: [['Esper ores', t => / Ore$/.test(t.name)], ['Magicite', t => /Magicite/.test(t.name)], ['Megacite', t => /Megacite/.test(t.name)], ['Supercite', t => /Supercite/.test(t.name)]],
-  Abilities: [['Forticites', t => /Forticite/.test(t.name)], ['Insignias and crowns', t => /Insignia|Brave|Crown/.test(t.name)], ['Crysts', () => true]],
-  'EX shards': [['For every unit', t => / Pearl$/.test(t.name)], ['Unit shards', () => true]],
-  'Unit awakening': [['NV to NV+', (t, key) => key == '20:1209002041'], ['NV to NV+, for certain units', t => /(Azure|Blue) Pearl/.test(t.name)], ['Crystals and materials', (t, key) => key.startsWith('20:290')], ['Prisms', t => /Prism|Radiant Source/.test(t.name)], ['Unit shards', t => /Fragment/.test(t.name)], ['Special items', () => true]],
+const counted = () => { // what the footer says about the chosen items
+  const n = Object.keys(wanted).length; $('save').disabled = !n || n > 200; $('review').disabled = !n; $('review').textContent = n ? `Review ${n}` : 'Review'
+  say(n > 200 ? `${n} items chosen, but at most 200 fit in one go` : n ? `${n} ${n == 1 ? 'item' : 'items'} to send to ${gift == cat.me ? 'you' : gift}` : '', n > 200)
 }
-const MATERIAL = { 'Special items': 'rare', 'Pots & moogles': 'enhance', Espers: 'esper', Abilities: 'ability', 'EX shards': 'ex', 'Unit awakening': 'unit' }
-let topupTab = 'Lapis & gil', topupFind = ''
+const MONEY = { '50:0': { name: 'Lapis', most: 999999, steps: [1000, 5000, 50000] }, '30:0': { name: 'Gil', icon: 'image/icon/icon_gil.png', most: 99999999, steps: [100000, 1000000, 10000000] } }
+const SECTIONS = { // each tab, and the parts its items fall in: the first that fits
+  'Lapis / Gil': [['Lapis and gil', () => true]],
+  Summoning: [['Multi draws', t => !t.coin && t.draws[1] > 1], ['Single draws, guaranteed NV', t => !t.coin && t.nv], ['Single draws', t => !t.coin], ['Raid and event coins', () => true]],
+  'Pots & moogles': [['Stat pots', t => /^King (Tough|Magi|Power|Shield|Smart|Soul) Pot/.test(t.name)], ['Stat doors', t => / Door$/.test(t.name)], ['Level and limit burst', t => /Burst Pot|Minituar/.test(t.name)], ['Over-level', t => /Gigantuar/.test(t.name)], ['Trust moogles', () => true]],
+  'Vision cards': [['For leveling cards', (t, key) => key == '27:900020101'], ['Cards', () => true]],
+  'Special items': [['Quartz and prisms', () => true]],
+  Expansions: [['Card slots and places', () => true]],
+  'Clash of Wills / Dark Visions': [['Dark Matter and Xenostone Shards', t => !/^Obnixus/.test(t.name)], ['Obnixus Drops', () => true]],
+  Espers: [['Esper ores', t => / Ore$/.test(t.name)], ['Magicite', t => /Magicite/.test(t.name)], ['Megacite', t => /Megacite/.test(t.name)], ['Supercite', t => /Supercite/.test(t.name)]],
+  Enhancements: [['Forticites', t => /Forticite/.test(t.name)], ['Insignias', t => /Insignia|Brave/.test(t.name)], ['Crowns', t => /Crown/.test(t.name)], ['Crysts', () => true]],
+  'EX shards': [['Unit shards', () => true]],
+  'Unit awakening': [['Pearls', (t, key) => PEARLS.test(key)], ['Crystals and materials', (t, key) => key.startsWith('20:290')], ['Prisms', () => true]],
+  Misc: [['NV to NV+, only in the Japanese version', (t, key) => FOR_ONE.test(key)], ['Awakening items of certain units', () => true]],
+}
+const PEARLS = /^20:(293000[12]00|1209002041)$/ // Transcension, Ascension, Azure
+const FOR_ONE = /^20:(36|882)0*/ // the blue pearls and sapphires that only some units take
+const place = (key, t) => /^(20:240000100|23:904)$/.test(key) ? 'Expansions' : PEARLS.test(key) ? 'Unit awakening' : t.for.includes('ex') ? 'EX shards' : t.for.includes('enhance') ? 'Pots & moogles' : t.for.includes('esper') ? 'Espers' : t.for.includes('ability') ? 'Enhancements'
+  : t.for.includes('rare') ? /^(Obnixus|Dark Matter|Xenostone)/.test(t.name) ? 'Clash of Wills / Dark Visions' : 'Special items' : /^20:(290|300)/.test(key) || /Prism|Radiant Source/.test(t.name) ? 'Unit awakening' : 'Misc' // every item in one tab only
+const FACE = { 'Unit awakening': '20:1209002041' } // the others show their first item
+const item = key => !key ? null : MONEY[key] || cat.materials[key] || cat.tickets[key] || cat.cards[key.replace('27:', '')]
+const most = (key, t) => t.most || (key.startsWith('27:') ? 200 : 99999)
+const range = ([least, many], one, more = one + 's') => `${least == many ? least : `${least} to ${many}`} ${many == 1 ? one : more}`
+const steps = (key, t) => t.steps || (t.price ? [t.price[1], t.price[1] * 10] : null) || (/^2[37]:/.test(key) || /Moogle|Gigantuar/.test(t.name) ? [1, 10] : [10, 100])
+const face = t => t.icon ? Object.assign(pic(t.icon), { loading: 'lazy' }) : el('i', { className: 'lapis' })
+const wares = tab => tab == 'Lapis / Gil' ? Object.entries(MONEY) : tab == 'Summoning' ? Object.entries(cat.tickets).sort(([, a], [, b]) => (b.draws[1] > 1) - (a.draws[1] > 1) || b.nv - a.nv || b.draws[1] - a.draws[1] || b.banners.length - a.banners.length)
+  : tab == 'Vision cards' ? Object.entries(cat.cards).filter(([, c]) => !c.jp || jpOn()).map(([id, c]) => ['27:' + id, c]).reverse() : Object.entries(cat.materials).filter(([key, t]) => (!t.jp || jpOn()) && place(key, t) == tab && !cat.tickets[key])
+const takers = t => [...new Set((t.units || []).filter(id => jpOn() || !cat.units[id]?.jp).map(id => cat.units[id]?.name).filter(Boolean))] // who takes a material that is not for everyone
+const note = (key, t) => t.draws ? `${range(t.price, t.coin ? 'coin' : 'ticket')} for ${range(t.draws, 'draw')}` + (t.nv ? t.nv >= t.draws[0] ? t.nv > 1 ? ', all NV' : ', NV guaranteed' : `, ${t.nv} NV guaranteed` : '') : key == '23:904' ? 'Adds 5 places for units, friends and so on' : key == '20:240000100' ? "Opens a unit's vision card slot" : key == '27:900020101' ? '15 take a vision card from level 1 to 10' : FOR_ONE.test(key) ? '300 take a unit from NV to NV+: ' + takers(t).join(', ') : key == '20:1209002041' ? '300 take a unit from NV to NV+' : /Minituar$/.test(t.name) ? 'About 700 take a unit from level 1 to 120' : /Pot$|Door$/.test(t.name) ? 'Turns into points in the game' : key.startsWith('27:') ? (t.stats || []).map((n, i) => n && `${STATS[i]} +${n}`).filter(Boolean).join(', ') : ''
+let topupTab = 'Lapis / Gil', topupFind = '', live = {}, chose = () => {} // live: how to show the amount of each item on the screen
+function choose(key, n) {
+  n = Math.min(most(key, item(key)), Math.max(0, Math.floor(n) || 0)); if (n) wanted[key] = n; else delete wanted[key]
+  live[key]?.(n); chose()
+}
+function ware([key, t]) {
+  const input = el('input', { type: 'number', min: 0, max: most(key, t), placeholder: '0', 'aria-label': 'How many: ' + t.name, oninput: () => choose(key, input.valueAsNumber) })
+  const box = el('div', { className: 'ware' }, face(t), el('div', {}, el('b', {}, t.name), ...[note(key, t), /Pot$|Door$/.test(t.name) ? '' : owns(key)].filter(Boolean).map(text => el('small', {}, text)),
+    t.banners && el('details', { open: t.banners.length == 1 }, el('summary', {}, t.banners.length == 1 ? 'Used by 1 banner' : `Shared by ${t.banners.length} banners`), el('ul', {}, ...t.banners.map(b => el('li', {}, b))))),
+    el('div', { className: 'tiles' }, ...steps(key, t).map(n => el('button', { className: 'tile word', 'aria-label': `Add ${n.toLocaleString()} ${t.name}`, onclick: () => choose(key, (wanted[key] || 0) + n) }, '+' + (n < 1e3 ? n : n < 1e6 ? n / 1e3 + 'K' : n / 1e6 + 'M'))), input))
+  live[key] = n => { if ((+input.value || 0) != n) input.value = n || ''; box.classList.toggle('chosen', n > 0) }; live[key](wanted[key] || 0)
+  return box
+}
+function basket() { // everything chosen, on whichever tab
+  const keys = Object.keys(wanted)
+  return keys.length ? [el('ul', { className: 'basket' }, ...keys.map(key => el('li', {}, face(item(key)), el('span', {}, item(key).name), el('b', {}, '×' + wanted[key].toLocaleString()), el('button', { className: 'tile', 'aria-label': 'Remove ' + item(key).name, onclick: () => choose(key, 0) }, '✕')))),
+    el('button', { className: 'clear', onclick: () => keys.forEach(key => choose(key, 0)) }, 'Remove all')] : [el('p', { className: 'note' }, 'Nothing chosen yet. What you add shows up here, from every category.')]
+}
+$('review').onclick = () => info(`To send to ${gift == cat.me ? 'you' : gift}`, [], basket())
 function drawTopup() {
-  const money = (key, name, max, picture, steps) => {
-    const input = amount(key, name, max)
-    return el('div', { className: 'ticket', style: 'margin: 12px 0' }, picture, el('div', {}, el('b', {}, name), el('br'), el('small', {}, owns(key)), ' ', ...steps.map(n => el('button', { className: 'btn', onclick: () => { input.value = Math.min(max, (+input.value || 0) + n); input.oninput() } }, '+' + n.toLocaleString()))), input)
-  }
-  const row = ([key, t]) => el('div', { className: 'ticket' }, Object.assign(pic(t.icon), { loading: 'lazy' }), el('div', {}, el('b', {}, t.name), el('br'), el('small', {}, key == '23:904' ? 'Adds 5 places for units, friends and so on' : key == '20:240000100' ? "Opens a unit's vision card slot" : key == '27:900020101' ? '15 take a vision card from level 1 to 10' : /(Azure|Blue) Pearl/.test(t.name) ? '300 take a unit from NV to NV+' : /Minituar$/.test(t.name) ? 'About 700 take a unit from level 1 to 120' : /Pot$|Door$/.test(t.name) ? 'Turns into points in the game' : [key.startsWith('27:') && t.stats.map((n, i) => n && `${STATS[i]} +${n}`).filter(Boolean).join(', '), owns(key)].filter(Boolean).join(' · ')), t.banners ? el('details', { open: t.banners.length == 1 }, el('summary', {}, t.banners.length == 1 ? 'Used by 1 banner' : `Shared by ${t.banners.length} banners`), el('ul', {}, ...t.banners.map(b => el('li', {}, b)))) : ''), amount(key, t.name, t.most || (key.startsWith('27:') ? 200 : 99999)))
-  const summon = topupTab == 'Summoning', hint = summon ? 'Search by ticket or banner name' : 'Search by name', q = el('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: topupFind }), list = el('div')
+  const q = el('input', { type: 'search', placeholder: 'Search all items, banners and units', 'aria-label': 'Search all items, banners and units', value: topupFind }), list = el('div'), side = el('aside', { className: 'panel', 'aria-label': 'To send' }), jp = jpBox(() => { show(); chose() })
+  const tabs = Object.keys(SECTIONS).map(name => el('button', { role: 'tab', onclick: () => { topupTab = name; topupFind = q.value = ''; show(); $('main').scrollTop = 0 } }, face(item(FACE[name]) || wares(name)[0][1]), el('span', {}, name), el('b', { className: 'own' })))
   const show = () => {
-    topupFind = q.value
-    const text = q.value.trim().toLowerCase(), has = t => [t.name, ...t.banners || []].join(' ').toLowerCase().includes(text), parts = SECTIONS[topupTab].map(([name]) => [name, []])
-    const all = summon ? Object.entries(cat.tickets).sort((a, b) => b[1].banners.length - a[1].banners.length) : topupTab == 'Vision cards' ? Object.entries(cat.cards).map(([id, c]) => ['27:' + id, c]).reverse() : Object.entries(cat.materials).filter(([, t]) => t.for.includes(MATERIAL[topupTab]))
-    for (const x of all) if (has(x[1])) parts[SECTIONS[topupTab].findIndex(([, fits]) => fits(x[1], x[0]))][1].push(x)
-    list.replaceChildren(...parts.filter(([, found]) => found.length).map(([name, found]) => {
-      const rows = el('ul', { className: 'tickets' })
-      const step = /Over-level|moogles/.test(name) ? 10 : 100, cards = /^Cards/.test(name), each = !summon && !cards && found.length <= 100 && el('button', { className: 'btn', onclick: () => rows.querySelectorAll('input').forEach(i => { i.value = Math.min(i.max, (+i.value || 0) + step); i.oninput() }) }, `+${step} of each`)
-      fill(rows, found, row, each ? 100 : 60) // the button needs every row
-      return el('details', { className: 'part', open: !!text || cards || found.length <= 100 }, el('summary', {}, `${name} (${found.length})`), each || '', rows)
+    topupFind = q.value; live = {}
+    const text = q.value.trim().toLowerCase(), has = t => [t.name, ...t.banners || [], ...takers(t)].join(' ').toLowerCase().includes(text)
+    for (const b of tabs) b.setAttribute('aria-selected', !text && b.children[1].textContent == topupTab)
+    jp.hidden = !text && !['Vision cards', 'EX shards', 'Unit awakening', 'Misc'].includes(topupTab)
+    if (!text) tabs.find(b => b.ariaSelected == 'true').scrollIntoView({ block: 'nearest', inline: 'center' })
+    const parts = (text ? Object.keys(SECTIONS) : [topupTab]).flatMap(tab => {
+      const some = SECTIONS[tab].map(([name]) => [name, []])
+      for (const x of wares(tab)) if (has(x[1])) some[SECTIONS[tab].findIndex(([, fits]) => fits(x[1], x[0]))][1].push(x)
+      return some.filter(([, found]) => found.length).map(([name, found]) => [text && !SECTIONS[tab].every(([n]) => n == name) ? `${tab}: ${name}` : name, found, tab])
+    })
+    list.replaceChildren(...parts.map(([name, found, tab]) => {
+      const rows = el('ul', { className: 'wares' }), step = steps(...found[0]).at(-1), each = !text && !/Lapis|Summoning|Vision cards/.test(tab) && found.length > 1 && found.length <= 100
+      fill(rows, found, ware)
+      return el('details', { className: 'part', open: !!text || /^Cards/.test(name) || found.length <= 100 }, el('summary', {}, name, el('small', {}, found.length)), each && el('button', { className: 'tile word', onclick: () => found.forEach(([key]) => choose(key, (wanted[key] || 0) + step)) }, `+${step} of each`), rows)
     }))
-    if (!list.children.length) list.replaceChildren(el('p', {}, 'Nothing found'))
+    if (!parts.length) list.replaceChildren(el('p', {}, 'Nothing found'))
   }
   q.oninput = show
+  chose = () => {
+    if (view != 'topup') return
+    side.replaceChildren(el('h2', {}, `To send to ${gift == cat.me ? 'you' : gift}`), ...basket())
+    if ($('info').open) { $('about').replaceChildren(...basket()); if (!Object.keys(wanted).length) $('info').close() }
+    for (const b of tabs) { const n = wares(b.children[1].textContent).filter(([key]) => wanted[key]).length; b.lastChild.textContent = n; b.lastChild.hidden = !n }
+    counted()
+  }
   const to = el('select', { 'aria-label': 'Send to' }, ...cat.players.map(n => el('option', { value: n }, 'Send to ' + (n == cat.me ? `me (${n})` : n)))); to.value = gift; to.onchange = async () => { gift = to.value; await refresh(); draw() }
-  const tabs = el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Kind of item' }, ...Object.keys(SECTIONS).map(name => el('button', { className: 'tab', role: 'tab', 'aria-selected': name == topupTab, onclick: () => { topupTab = name; topupFind = ''; drawTopup() } }, name)))
-  $('main').replaceChildren(el('div', { className: 'screen narrow' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Top-up'), el('b', {}, 'Lapis & items'))), el('div', { className: 'bar' }, to), tabs,
-    ...topupTab == 'Lapis & gil' ? [money('50:0', 'Lapis', 999999, el('span', { style: 'width: 48px; height: 48px; background: var(--icon_dia) center / contain no-repeat' }), [1000, 5000, 50000]), money('30:0', 'Gil', 99999999, pic('image/icon/icon_gil.png'), [100000, 1000000, 10000000])]
-      : [el('div', { className: 'bar' }, q), list]))
-  if (list.isConnected) show()
-  counted()
+  $('main').replaceChildren(el('div', { className: 'screen broad' }, el('div', { className: 'title' }, el('span', {}, el('i', {}, 'Top-up'), el('b', {}, 'Lapis & items'))), el('div', { className: 'bar' }, q, jp, cat.players.length > 1 && to),
+    el('div', { className: 'shop' }, el('div', { className: 'cats', role: 'tablist', 'aria-label': 'Kind of item' }, ...tabs), list, side)))
+  show(); chose()
 }
 async function refresh() { try { const r = await call('owned', { who: gift }); have = r.have; return r.waiting } catch { have = null; return 0 } }
 function draw() {
   for (const v of ['friends', 'units', 'items', 'topup']) $('t-' + v).setAttribute('aria-selected', v == view)
-  const f = view == 'friends'; $('side').hidden = !f; $('main').style.gridColumn = f ? '' : '1 / -1'; $('tools').hidden = !f; $('save').hidden = view == 'units' || view == 'items'; $('save').textContent = f ? 'Save' : 'Send to in-game mail'; $('save').disabled = f && !dirty
+  const f = view == 'friends'; $('side').hidden = !f; $('main').style.gridColumn = f ? '' : '1 / -1'; $('tools').hidden = !f; $('save').hidden = view == 'units' || view == 'items'; $('review').hidden = view != 'topup'; $('save').textContent = f ? 'Save' : 'Send to in-game mail'; $('save').disabled = f && !dirty
   if (f) { drawList(); drawFriend() } else if (view == 'topup') drawTopup(); else { $('main').replaceChildren(pages[view] ??= view == 'units' ? unitsPage() : itemsPage()); pages[view].again() }
 }
 for (const v of ['friends', 'units', 'items']) $('t-' + v).onclick = () => { view = v; draw(); say(dirty ? 'Not saved yet' : ''); if (v != 'friends') loadMine().then(changed => { if (changed && view == v) pages[v].again(true) }) }
@@ -546,7 +598,7 @@ $('save').onclick = async () => {
   $('save').disabled = document.body.inert = true
   try {
     if (f) { take((await call('save', { who, friends, known })).friends); draw(); say('Saved. In the game, open the companion screen to see it.') }
-    else { await call('give', { who: gift, items: wanted }); wanted = {}; drawTopup(); say(`Sent to ${gift}. In the game, open the mail from the home screen and claim it.`) }
+    else { await call('give', { who: gift, items: wanted }); wanted = {}; await refresh(); drawTopup(); say(`Sent to ${gift}. In the game, open the mail from the home screen and claim it.`) }
   } catch (e) { say((f ? 'Not saved: ' : 'Not sent: ') + e.message, true); $('save').disabled = false }
   document.body.inert = false
 }
