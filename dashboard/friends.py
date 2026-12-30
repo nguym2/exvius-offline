@@ -2,7 +2,7 @@
 """Friend editor and top-up. Alone it opens a page in your browser for the owner of this Mac; play.py passes signed-in players' requests on to it.
 Friends go to a player's data/my-friends.json or to everyone-friends.json; players.publish makes the game's list from them.
 Lapis, tickets and materials go to a player's data/gifts, which the game empties into the in-game mail."""
-import gzip, http.server, json, os, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
+import glob, gzip, http.server, json, os, pickle, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -665,7 +665,30 @@ def frames():
     return out
 
 
-(CAT, POWER), ART = catalogue(), art.index()
+def ready():
+    """catalogue() and art.index(), kept in __pycache__ until a file they are made from changes: making them takes seconds."""
+    kept, sources = os.path.join(HERE, '__pycache__', 'catalogue'), [os.path.join(HERE, n) for n in ('friends.py', 'art.py', 'unit_list.json')]
+    for some in (STATIC + '/*_decoded/*.ndjson', MAC + '/assets/rules/gacha_*.json', MAC + '/assets/cpk/**/*.cpk', art.SD + '/*/*.cpk'):
+        sources += glob.glob(some, recursive=True)
+    now = [(f, os.stat(f).st_mtime_ns, os.stat(f).st_size) for f in sorted(sources)]
+    try:
+        with open(kept, 'rb') as f:
+            if pickle.load(f) == now:
+                return pickle.load(f)
+    except Exception:  # not there yet, or damaged
+        pass
+    made = catalogue(), art.index()
+    try:
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        with open('%s.%d' % (kept, os.getpid()), 'wb') as f:
+            pickle.dump(now, f); pickle.dump(made, f)
+        os.replace(f.name, kept)
+    except OSError as e:  # it only starts slower
+        print('The catalogue could not be kept:', e, file=sys.stderr)
+    return made
+
+
+(CAT, POWER), ART = ready()
 # Auto build, Encyclopedia and Unit search: made by builder/src/make.mjs
 DATA = zipfile.ZipFile(os.path.join(HERE, 'builder', 'data.zip'))
 BUILT = max('%d' % os.stat(os.path.join(HERE, 'builder', n)).st_mtime for n in ('engine.js', 'worker.js', 'data.zip'))
@@ -845,6 +868,7 @@ if __name__ == '__main__':
     else:
         for folder in p.players().values():
             p.publish(folder)
+    http.server.ThreadingHTTPServer.request_queue_size = 128  # older Pythons keep 5 waiting; a list asks for 60 pictures at once, and those refused try again seconds later
     server = http.server.ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('EDITOR_PORT', 0))), Handler)
     url = 'http://127.0.0.1:%d/' % server.server_port
     print('Friend editor: %s\nPress Control-C here to close it.' % url, flush=True)

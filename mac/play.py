@@ -422,10 +422,12 @@ def main(args):
         for folder in p.players().values():
             p.publish(folder)
     try:
+        ThreadingHTTPServer.request_queue_size = 128  # older Pythons keep 5 waiting; a list in the editor asks for 60 pictures at once
         host = ThreadingHTTPServer(('', PORT), Host, bind_and_activate=not on_visit)
         if on_visit:
             host.socket.close()
             host.socket = launchd_socket()
+            host.socket.listen(128)
     except OSError:
         sys.exit(f'Port {PORT} is taken. Is this already running in another window, or is autostart on? Then just open the page.')
     if on_visit:
