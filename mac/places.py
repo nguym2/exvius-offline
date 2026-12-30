@@ -1,4 +1,4 @@
-"""Writes places.h: where a few unnamed functions of the game's added rules are. Everything else is found by name.
+"""Writes places.h: where a few unnamed functions (and, for MOOGLES, a place in one) of the game's added rules are. Everything else is found by name.
 
 A new game file moves them. Each is found again by the code that uses it or by its own code, which stays the same apart from
 the addresses in it. One that cannot be found, or not without doubt, becomes 0, and only what needs it is switched off.
@@ -7,7 +7,7 @@ Run: python3 -I places.py KNOWN.so KNOWN-places.h NEW.so NEW-places.h
 import re, struct, sys
 
 WORDS = 24  # length of the pieces of code compared
-NAMES = 'FRIENDS_FIND FRIENDS_PARSE FRIENDS_CHECK FRIENDS_RULES MAIL_LOCK MAIL_READY MAIL_UNLOCK MAIL_SAVE MAIL_ADD'.split()
+NAMES = 'FRIENDS_FIND FRIENDS_PARSE FRIENDS_CHECK FRIENDS_RULES MAIL_LOCK MAIL_READY MAIL_UNLOCK MAIL_SAVE MAIL_ADD MOOGLES'.split()
 
 
 class Game:

@@ -4,6 +4,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 POOL = HERE.parent / 'dashboard/random_friends.json'  # units with their gear and names
+MST = HERE.parent / 'game/static/mst_decoded'  # the game's own tables
 PORT = int(os.environ.get('PORT', 8940))
 MOST = 10  # players; anyone on the network can make a new one
 MINE, EVERYONE = 910000001, 920000001  # where the friend ids of each list start
@@ -197,6 +198,38 @@ def befriend(folder, asked):
     write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
 
 
+def awakenings():
+    """What the abilities of each unit series become when fully awakened: {series: {ability: ability}}."""
+    steps = {}
+    with open(MST / 'F_SUBLIMATION_RECIPE_MST.ndjson', encoding='utf-8') as f:
+        for r in map(json.loads, f):
+            for series in r['25oxcKwN'].split(','):
+                steps.setdefault(series, {})[r['hxu12ZFS']] = r['Q1n9iYgz']
+    for step in steps.values():
+        for first in step.keys() - set(step.values()):
+            for _ in step:  # never round in circles
+                step[first] = step.get(step[first], step[first])
+    return steps
+
+
+def awake(friends):
+    """The same friends with every ability fully awakened. The game's rules know nothing of that for friends; it goes after a ~
+    behind the last gear, where friend_field (java.h) passes it on. A Neo Vision unit gets those of all its forms, for shifting."""
+    if not (MST / 'F_SUBLIMATION_RECIPE_MST.ndjson').exists():
+        return friends
+    best, forms, series = awakenings(), {}, {}
+    with open(MST / 'F_UNIT_MST.ndjson', encoding='utf-8') as f:
+        for r in map(json.loads, f):
+            forms.setdefault(r['JPW8Vs40'] if r['5Mgpv8hJ'] != '0' else r['3HriTp6B'], set()).add(r['woghJa61'])
+            series[r['3HriTp6B']] = r['JPW8Vs40'] if r['5Mgpv8hJ'] != '0' else r['3HriTp6B']
+    out = []
+    for f in friends:
+        u = f['unit']; changes = {a: b for s in sorted(forms.get(series.get(str(u['master_id'])), ())) for a, b in best.get(s, {}).items()}
+        *gear, last = u['equipment']
+        out.append(dict(f, unit=dict(u, equipment=gear + ['%s~%s' % (last, ','.join('1:%s:%s' % x for x in sorted(changes.items())))])) if changes else f)
+    return out
+
+
 def show_visitors(folder, on):
     write(folder / 'data/random-friends.json', json.dumps(dict(visitors(folder), on=on), ensure_ascii=False, indent=1))
     publish(folder)
@@ -210,7 +243,7 @@ def publish(folder):
             seen.add(f['friend_id']); found.append(f)
     if more['on'] or not found:  # the companion screen is never empty
         found += more['friends']
-    text, f = json.dumps({'friends': found}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
+    text, f = json.dumps({'friends': awake(found)}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
     if not f.exists() or f.read_text(encoding='utf-8') != text:
         write(f, text)
 

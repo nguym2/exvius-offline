@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Friend editor and top-up. Alone it opens a page in your browser for the owner of this Mac; play.py passes signed-in players' requests on to it.
 Friends go to a player's data/my-friends.json or to everyone-friends.json; players.publish makes the game's list from them.
-Lapis and tickets go to a player's data/gifts, which the game empties into the in-game mail."""
+Lapis, tickets and materials go to a player's data/gifts, which the game empties into the in-game mail."""
 import gzip, http.server, json, os, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
 from collections import Counter
 
@@ -55,11 +55,11 @@ def extras(r, passive):
 
 
 def learning():
-    """The skills units learn: {series: [(rarity, Neo Vision only, level, skill), ...]}. Those that need EX awakening count, as saved friends have it; those of a sublimated unit do not."""
-    out = {}
+    """The skills units learn: {series: [(rarity, Neo Vision only, level, skill), ...]}. Those that need EX awakening count, as saved friends have it; those of a sublimated unit do not. Abilities are fully awakened, as friends have them."""
+    out, best = {}, p.awakenings()
     for r in mst('UNIT_SERIES_LV_ACQUIRE'):
         if r['59kRbpKz'] != '1':
-            out.setdefault(r['woghJa61'], []).extend((int(r['2EusAP6T']), r['5Mgpv8hJ'] != '0', int(r['7wV3QZ80']), i, int(r['f8vk4JrD'])) for i in r['1Zsh27mS'].split(',') if i)
+            out.setdefault(r['woghJa61'], []).extend((int(r['2EusAP6T']), r['5Mgpv8hJ'] != '0', int(r['7wV3QZ80']), best.get(r['woghJa61'], {}).get(i, i), int(r['f8vk4JrD'])) for i in r['1Zsh27mS'].split(',') if i)
     return out
 
 
@@ -298,7 +298,7 @@ def catalogue():
                                  
                                   'stats': [int(r[k].split(',')[1] or 0) for k in UNIT_STATS]} for r in mst('VISION_CARD')},
         'espers': {r['Iwfx42Wo']: {'name': beast_names[r['Iwfx42Wo']], 'icon': r['79YMZxpD']} for r in mst('BEAST')},
-        'tickets': tickets(icon),
+        'tickets': tickets(icon), 'materials': materials(icon),
         'races': list(text('TRIBE').values()), 'elements': ELEMENTS, 'ailments': AILMENTS,
     }, powers(unit_rows, passive, rules, learned)
 
@@ -333,6 +333,35 @@ def tickets(icon):
     return out
 
 
+# Units that others are enhanced with, the strongest of each kind: pots, doors, burst pot, cactuar, over-level and its reset, trust moogles.
+# The game gives a moogle from the mail its share for any unit (see moogles() in mac/java.h); the unit's own and prism moogles would come without one.
+FODDER = {**{'90000%d301' % n: '' for n in range(6)}, **{'903001%d02' % n: '' for n in range(1, 7)}, '905000104': '', '900020401': '',
+          '902000405': '', '902000505': '', '904000104': ' (50%)', '904000105': ' (100%)', '906000104': ' (50%)', '906000105': ' (100%)'}
+
+
+# Star Quartz, Red Star Quartz, Omniprism, the Dark Matter that recipes and events use, Xenostone Shard, Master's Card. All kinds of Obnixus Drop are added by name.
+RARE = ('106200100', '106211240', '900000001', '235018200', '1209001426', '240000100')
+
+
+def materials(icon):
+    """What the game takes to raise espers, awaken abilities, raise the EX awakening and awaken units, each from its own list of costs, and a few rare items."""
+    names, items, out = text('ITEM_NAME'), {r['tL6G9egd']: r for r in rows('mst_decoded/F_ITEM_MST')}, {}
+    costs = lambda table, field: (x.split(':')[1] for r in mst(table) for x in r[field].split(',') if x.startswith('20:'))
+    for use, ids in (('esper', (r['tL6G9egd'] for r in mst('ITEM_EXT_BEAST'))), ('ability', costs('SUBLIMATION_RECIPE', 'HS7V6Ww1')),
+                     ('ex', costs('NV_EX_CLASS_UP', 'KCk8u0am')), ('unit', costs('UNIT_CLASS_UP', 'KCk8u0am'))):
+        for i in sorted(set(ids) & set(items), key=int):
+            out.setdefault('20:' + i, {'name': names.get(i, i).strip(), 'icon': icon(items[i]), 'for': []})['for'].append(use)
+    for i in (*RARE, *(i for i in items if names.get(i, '').startswith('Obnixus Drop'))):
+        out['20:' + i] = {'name': names[i], 'icon': icon(items[i]), 'for': ['rare'], 'most': min(int(items[i]['9J6uRe8f']), 9999)}  # as many as the game holds
+    voucher = next(r for r in mst('IMPORTANT_ITEM') if r['2dfixko3'] == '904')
+    out['23:904'] = {'name': text('IMPORTANT_ITEM_NAME')['904'], 'icon': icon(voucher), 'for': ['rare'], 'most': 99}
+    names = text('UNITS_NAME')
+    for i in FODDER:  # these are units
+        out['10:' + i] = {'name': names[i] + FODDER[i], 'icon': 'unit_ills_%s.png' % i, 'for': ['enhance'],
+                          'most': 999 if i == '900020401' else 200}  # there is room for 4000 units; level 1 to 120 takes 700 cactuars
+    return out
+
+
 def owned(folder):
     """What the save holds now. Only read: the running game keeps its own copy and would overwrite any change."""
     try:
@@ -341,27 +370,30 @@ def owned(folder):
     except (OSError, ValueError):
         return {}
     have = {'%s:%s' % (i['item_type'], i['item_id']): i['count'] for i in save['inventory']['items']}
-    have['50:0'] = save['currencies']['lapis_free'] + save['currencies']['lapis_paid']
+    have.update({'10:' + i: n for i, n in Counter(str(u['master_id']) for u in save['roster']).items()})
+    have.update({'27:' + i: n for i, n in Counter(str(c['vc_id']) for c in save.get('vision_cards') or []).items()})
+    have['50:0'], have['30:0'] = save['currencies']['lapis_free'] + save['currencies']['lapis_paid'], save['currencies']['gil']
     return have
 
 
 def give(wanted, cat, folder):
-    """Leaves a present for the game to collect. `wanted` is {"kind:item": how many}; 50:0 is lapis."""
-    if not isinstance(wanted, dict) or not 0 < len(wanted) <= 50:
-        raise ValueError('choose between 1 and 50 different things at a time')
-    lines = []
+    """Leaves a present for the game to collect. `wanted` is {"kind:item": how many}; 50:0 is lapis, 30:0 gil."""
+    if not isinstance(wanted, dict) or not 0 < len(wanted) <= 200:
+        raise ValueError('choose between 1 and 200 different things at a time')
+    lines, known = [], {**cat['materials'], **cat['tickets'], **{'27:' + i: {**c, 'most': 200} for i, c in cat['cards'].items()}, '50:0': {'name': 'Lapis'}, '30:0': {'name': 'Gil'}}
     for key, n in wanted.items():
-        most = 999999 if key == '50:0' else 9999 if cat['tickets'].get(key, {}).get('coin') else 999
-        if key != '50:0' and key not in cat['tickets']:
-            raise ValueError('unknown ticket ' + str(key))
+        if key not in known:
+            raise ValueError('unknown item ' + str(key))
+        most = {'50:0': 999999, '30:0': 99999999}.get(key) or known[key].get('most') or (9999 if known[key].get('coin') else 999)
         if type(n) is not int or not 0 < n <= most:
-            raise ValueError('%s: choose from 1 to %d' % ('Lapis' if key == '50:0' else cat['tickets'][key]['name'], most))
+            raise ValueError('%s: choose from 1 to %d' % (known[key]['name'], most))
         lines.append('%s %d\n' % (key.replace(':', ' '), n))
     gifts = folder / 'data/gifts'; gifts.mkdir(exist_ok=True)
-    name = str(gifts / str(time.time_ns()))
-    with open(name, 'w') as f:
-        f.writelines(lines)
-    os.rename(name, name + '.gift')  # the game only looks at finished files
+    for n in range(0, len(lines), 50):  # one mail holds up to 64 kinds (java.h)
+        name = str(gifts / ('%d-%d' % (time.time_ns(), n)))
+        with open(name, 'w') as f:
+            f.writelines(lines[n:n + 50])
+        os.rename(name, name + '.gift')  # the game only looks at finished files
 
 
 def waiting(folder):
@@ -706,17 +738,17 @@ if __name__ == '__main__':
         built = [304012300, 0, 1100000510, 405016400, 1100000736, 1100000837], [504241340, 504236244, 504226639, 504230132]
         assert sums(401014907, *built, level=120, awake=True)['stats'] == [9955, 806, 4817, 1281, 789, 1148]  # EX+3 in the game's companion list
         assert [sums(401014927, [1100000743], level=n)['physical'][2:5] for n in (100, 101)] == [[0, 50, 50], [100, 150, 150]]
-        # What the game's companion list shows: skills listed twice, two weapons and level 120 of 130, a shield, bare hands, an elemental weapon, named gear, level 77
-        stats = {f['display_name']: totals(f['unit'], POWER, False)['stats'] for f in good}
-        assert stats['Félix Venne-Deshaies'] == [22804, 740, 10949, 3031, 1185, 817] and stats['Rollan Paul Tiburcio'] == [25494, 1505, 6839, 7681, 479, 2053]
-        assert stats['Dexter J Syxx'] == [13650, 689, 3956, 1087, 6203, 1143] and stats['Lan'] == [24500, 1608, 1125, 3634, 1550, 7385]
-        assert [sums(*x)['stats'] for x in ((204002807, (), (), '', 120), (401008417, [302005000], (), '', 120), (215000227, [304001100], (), '', 120), (331001737, (), (), '', 77))] == [
-            [6717, 295, 852, 246, 158, 211], [7297, 477, 1610, 292, 1205, 331], [19787, 333, 1347, 649, 171, 441], [16920, 1170, 1228, 734, 155, 615]]
+        # What the game's companion list shows, abilities awakened: level 120 of 130, bare hands, an elemental weapon
+        stats = {f['display_name']: totals(f['unit'], POWER)['stats'] for f in good}
+        assert stats['Lan'] == [34100, 2030, 1782, 5569, 2239, 9455] and stats['PapaMeatBalls'] == [55000, 880, 3062, 6718, 1693, 2360]
+        assert stats['Grim.'] == [10400, 624, 10555, 958, 925, 902] and stats['ravetrade'] == [14580, 750, 9456, 1629, 3047, 1468]
+        assert [sums(*x)['stats'] for x in ((204002807, (), (), '', 120), (215000227, [304001100], (), '', 120))] == [[6717, 295, 852, 246, 158, 211], [19787, 333, 1347, 649, 171, 441]]
         assert sums(401014927, [find('gear', 'Genji Shield')])['ailments'][8] == 100 and sums(401014927, [find('gear', 'Genji Armor (FFBE)')])['ailments'][8] == 50
         richt = next(f['unit'] for f in good if f['unit']['master_id'] == 401014907)
-        assert totals(richt, POWER)['stats'] == [23865, 1612, 11680, 1369, 2155, 893]  # EX+3 and a vision card with only one level
+        hp, mp, _, *rest = totals(richt, POWER)['stats']
+        assert [hp, mp, *rest] == [23865, 1612, 1369, 2155, 893]  # EX+3 and a vision card with only one level; the game's ATK was read before his abilities were awakened
         sephiroth = sums(207002407, [304012300, 0, 1100000510, 405016400, 1100000736, 1100000837], [504241340, 504236244, 504226639, 504230132], '207000801', 120)
-        assert sephiroth == {'stats': [8000, 480, 7250, 869, 856, 822], 'elements': [0, 0, 0, 50, 50, 50, 0, 50], 'ailments': [0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 100],  # read off the game's own screens
+        assert sephiroth == {'stats': [8000, 480, 9250, 869, 856, 822], 'elements': [0, 0, 0, 50, 50, 50, 0, 50], 'ailments': [0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 100],  # read off the game's own screens, ATK with the 2000 that awakening gives Grim.'s
                              'physical': [0, 0, 0, 250, 300, 50, 0, 250, 0, 50, 0, 250], 'magical': [0, 0, 0, 200, 300, 0, 0, 200, 0, 50, 0, 250]}
         assert sums(401014927, [1100000743], [find('abilities', 'Beast Killer+')] * 4)['physical'][:2] == [300, 100]
         late = [CAT['units'][i]['order'] for i in ('401016707', '892000024', '810003507', '810005107')]  # Global's last unit, then Fang, Rain and Rain & Lasswell in Japan
@@ -725,7 +757,7 @@ if __name__ == '__main__':
         assert order == sorted(set(order)) and order[0] == 0 and all(u['order'] for u in CAT['units'].values() if u['nv'])
         jp = {u['name'] for u in CAT['units'].values() if u['jp']}
         assert {'Power Beyond God Fei', 'Richt (JP)', 'Duran JP', 'Reberta', 'Hunter Rain', 'Black Flame Hyoh', 'Scar'} <= jp and not {'Slayer of God Fei', 'Weltall-2', 'Richt', 'Duran', 'Eithne', 'Lightning', 'Ninja Master Hawkeye'} & jp
-        missing = {x['icon'] for k in ('gear', 'abilities', 'cards', 'espers', 'tickets') for x in CAT[k].values()} | {'unit_ills_%s.png' % u for u in CAT['units']}
+        missing = {x['icon'] for k in ('gear', 'abilities', 'cards', 'espers', 'tickets', 'materials') for x in CAT[k].values()} | {'unit_ills_%s.png' % u for u in CAT['units']}
         missing -= set(ART)
         assert not missing, 'no picture for %s' % sorted(missing)[:5]
         assert all(art.read(ART['unit_ills_%s.png' % u])[:4] == b'\x89PNG' for u in list(CAT['units'])[::40])
@@ -766,13 +798,25 @@ if __name__ == '__main__':
             u['shift'] = {'equipment': [0, 0, 0, 0, 1100000743, 0], 'abilities': [0, 0, 0, 504230132]}; two['friend_id'] = p.MINE
             assert save('Me', [two]) == load('Me') == [two]
             saved = json.loads((here / 'data/friends.json').read_text())['friends'][0]['unit']
-            assert (saved['equipment'][5], saved['abilities'][3]) == ('%d|1-0@2-0@3-0@4-0@5-1100000743@6-0;3,1605,93,201,83,39,69' % u['equipment'][5], '%d|1-0@2-0@3-0@4-504230132' % u['abilities'][3])
+            assert (saved['equipment'][5].split('~')[0], saved['abilities'][3]) == ('%d|1-0@2-0@3-0@4-0@5-1100000743@6-0;3,1605,93,201,83,39,69' % u['equipment'][5], '%d|1-0@2-0@3-0@4-504230132' % u['abilities'][3])
+            assert {x.split(':')[0] for x in saved['equipment'][5].split('~')[1].split(',')} == {'1'}  # abilities awakened, in the game's list only
+            assert '~' not in (here / 'data/my-friends.json').read_text()
             crocodine = next(f['unit'] for f in good if f['display_name'] == 'PapaMeatBalls')  # was made in Brave Shift form
             assert crocodine['master_id'] == 344000407 and any(crocodine['shift']['equipment'])
             assert may('Me', 'Anna') and not may('Anna', 'Me') and may('Anna', EVERYONE)
             give({'50:0': 5000, '23:180': 10}, CAT, anna)
             assert (waiting(anna), waiting(here)) == (1, 0) and next((anna / 'data/gifts').iterdir()).read_text() == '50 0 5000\n23 180 10\n'
-            for bad in ({}, {'50:0': 0}, {'50:0': 10**9}, {'50:0': '5'}, {'20:1': 1}, []):
+            use = lambda kind: {k: 100 for k, x in CAT['materials'].items() if kind in x['for']}
+            assert {'Magicite Shard', 'Magicite', 'Red Megacite', 'Violet Supercite', 'Esper Ore', 'Black Esper Ore'} <= {CAT['materials'][k]['name'] for k in use('esper')} and len(use('esper')) == 35
+            assert {'Yellow Forticite', 'Healing Purecryst', 'Brave Insignia (FFBE S3)', "Master's Crown"} <= {CAT['materials'][k]['name'] for k in use('ability')}
+            assert {'Transcension Pearl', 'Dark Fina Fragment'} <= {CAT['materials'][k]['name'] for k in use('ex')} and "Aileen's Prism" in {CAT['materials'][k]['name'] for k in use('unit')}
+            assert {'King Tough Pot', 'Soul Door', 'King Burst Pot', 'King Metal Minituar', 'Emperor Gigantuar', 'Super Trust Moogle (100%)'} <= {CAT['materials'][k]['name'] for k in use('enhance')} and len(use('enhance')) == 20
+            assert len(use('rare')) == 20 and {'Star Quartz', 'Omniprism', 'Expansion Voucher', 'Obnixus Drop (Volt)'} <= {CAT['materials'][k]['name'] for k in use('rare')}
+            give({**use('ability'), '30:0': 5000000}, CAT, here)  # more than one mail holds
+            sent = [f.read_text().splitlines() for f in (here / 'data/gifts').iterdir()]
+            assert len(sent) == 2 and max(map(len, sent)) <= 64 and len(set(sum(sent, []))) == len(use('ability')) + 1
+            give({'27:401003701': 1, '27:900020101': 200}, CAT, anna)  # Dazzling Demoness and the card for experience
+            for bad in ({}, {'50:0': 0}, {'50:0': 10**9}, {'50:0': '5'}, {'20:1': 1}, {'10:900000301': 201}, {'10:900020401': 1000}, {'27:401003701': 201}, {'27:1': 1}, {'10:100000102': 1}, []):
                 try:
                     give(bad, CAT, anna)
                 except ValueError:

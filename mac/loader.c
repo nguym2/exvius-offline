@@ -372,7 +372,7 @@ static void load(const char *path) {
         }
     }
     // Android keeps thread data at tpidr_el0; macOS keeps it at tpidrro_el0. Point the game at the macOS one.
-    long patched = 0; fix_x18((uint32_t *)(base + end));
+    moogles(end); long patched = 0; fix_x18((uint32_t *)(base + end));
     if (mprotect(base + end, detours, PROT_READ | PROT_EXEC)) { perror("mprotect"); exit(1); } sys_icache_invalidate(base + end, detours);
     for (int i = 0; i < e->phnum; i++) if (ph[i].type == 1 && ph[i].flags & 1) {
         for (uint32_t *w = (uint32_t *)(base + ph[i].vaddr), *q = (uint32_t *)((uint8_t *)w + ph[i].filesz); w < q; w++) if ((*w & 0xffffffe0) == 0xd53bd040) { *w |= 0x20; patched++; } else if (*w == 0xd4000001) *w = LINUX_TRAP;

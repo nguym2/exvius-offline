@@ -6,7 +6,7 @@ All commands here are typed in the top folder, the one above `mac/`.
 | folder | what it is |
 |---|---|
 | `mac/` | the runner: loads the original game on macOS, streams it to browsers, handles sign-in, saves and updates |
-| `dashboard/` | the web pages for friends, mail (lapis and tickets), players and updates |
+| `dashboard/` | the web pages for friends, mail (lapis, tickets and materials), players and updates |
 | `source/`, `data/`, `release/`, `update/` | the original Exvius Offline project, unmodified. Nothing here runs it. This folder leaves them on GitHub to save space; `git sparse-checkout disable` gets them |
 | `docs/` | the goal and its milestones, and how the original project works |
 | `game/`, `client/` | the game itself (17 GB). Not ours, so git leaves it out: see below |
@@ -81,12 +81,12 @@ closes the games and switches, which takes a few seconds. If it is cut off, `run
 - The replaced version stays in `../updates/previous` until the next update. Each backup has the saves as they were before:
   `state` belongs in `data/exvius/`, everything else in `data/`. There is no button to go back.
 
-## Friends, lapis and tickets
+## Friends, lapis and items
 
     dashboard/friends.py
 
 opens a page in your browser with two parts, for the owner. Signed-in players get the same page from the browser version, under
-**Friends, lapis & tickets**. It can stay open while you play.
+**Friends, lapis & items**. It can stay open while you play.
 
 **Friends** looks like the game's unit screen: click a slot to change the unit, gear, abilities, vision card or esper.
 You do not need to own anything. Press Save, then open the companion screen in the game (if it is already open, go back
@@ -148,7 +148,7 @@ any words. Results show the amounts you asked for. **Japan** under Game version 
 the same Wi-Fi, or paste the link under **Import a build**. The same box takes the text that FFBE Equip Reborn makes (Share this build,
 Text) and can turn it into a QR code; item enhancements in it are left out. Share can also put a copy straight into any player's list.
 
-**Lapis & tickets** sends any amount to the in-game mail of the player you pick; every player can send to every other. Open the
+**Lapis & items** sends lapis, gil, summon tickets, the materials for espers, abilities, EX and unit awakening, and pots, doors, cactuars, over-level units, trust moogles, any vision card and rare items such as Star Quartz and Omniprisms, in any amount, to the in-game mail of the player you pick; every player can send to every other. Open the
 mail from the home screen and claim it. Each ticket shows which banners take it. The page only leaves a file in that player's
 `data/gifts`; the game itself adds the mail, so the save stays safe.
 

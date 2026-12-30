@@ -54,6 +54,7 @@ static char *read_file(const char *path) { // whole file with a closing zero, or
     char *b = malloc(n + 1); n = fread(b, 1, n, f); b[n] = 0; fclose(f); return b;
 }
 static char *pref_get(const char *key) {
+    if (!strcmp(key, "keyearly_bird_flag")) return strdup("9999999999"); // when the Early Bird offer was last seen: a date far ahead, so that it never opens by itself. The shop still has it
     char p[2048]; pref_path(p, sizeof p, key); char *v = read_file(p); if (v) return v;
     static char *table; if (!table && !(table = read_file("../game/static/client/shared_prefs/gamedata.xml"))) table = "";
     snprintf(p, sizeof p, "<string name=\"%s\">", key); char *a = strstr(table, p), *e = a ? strstr(a, "</string>") : 0;
@@ -422,13 +423,15 @@ static void *friend_request_key(uint8_t *request) { return ((void *(*)(void *))s
 static void *friend_request_url(uint8_t *request) { return ((void *(*)(void *))sym(asked(request) ? "_ZN17FriendListRequest6getUrlEv" : "_ZN13FriendRequest6getUrlEv"))(request); }
 // The client can give a friend a second set of gear for the Brave Shift form and an EX awakening level, which shifting needs, but
 // the game's rules have no place for them. friends.py puts the second set behind a | in the last gear and ability slot, where
-// the client looks for it, and ";level,HP,MP,ATK,DEF,MAG,SPR" (what EX awakening adds) at the end of the gear. The fields of a friend come in alphabetical order.
+// the client looks for it, and ";level,HP,MP,ATK,DEF,MAG,SPR" (what EX awakening adds) at the end of the gear.
+// players.py adds the awakened abilities behind a ~ after that, as the client reads them: "1:ability:its awakened form,...". The fields of a friend come in alphabetical order.
 static int friend_field(void *reply, const char *key, const char *value) { // stands in for ReinforcementResponse::readParamCommon
     static const char *stats[] = { "em5hx4FX", "L0MX7edB", "o7Ynu1XP", "6tyb58Kc", "Y9H6TWnv", "sa8Ewx3H" };
-    static __thread int ex[7], def; static int (*read)(void *, const char *, const char *); char b[1024], *end;
+    static __thread int ex[7], def; static int (*read)(void *, const char *, const char *); char b[4096], *end;
     if (!read) read = sym("_ZN21ReinforcementResponse15readParamCommonEPKcS1_"); // looking it up takes a while
     if (!strcmp(key, "3HriTp6B")) memset(ex, 0, sizeof ex); // a new friend
     if (!strcmp(key, "m3Wghr1j") && tab_of(value)) read(reply, "Y58ENcB4", tab_of(value)); // the id comes after the tab
+    if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), '~'))) { *end++ = 0; read(reply, "7prvxi90", end); char v[4096]; return friend_field(reply, key, strcpy(v, b)); }
     if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), ';'))) {
         *end++ = 0; if (sscanf(end, "%d,%d,%d,%d,%d,%d,%d", ex, ex + 1, ex + 2, ex + 3, ex + 4, ex + 5, ex + 6) != 7) memset(ex, 0, sizeof ex);
         char s[64]; snprintf(s, sizeof s, "%d", ex[0]); read(reply, "f8vk4JrD", s);
@@ -438,6 +441,19 @@ static int friend_field(void *reply, const char *key, const char *value) { // st
         if (i == 3) def = atoi(value); else if (ex[0]) { snprintf(b, sizeof b, "%d-0-0-%d-0", atoi(value), ex[i + 1]); value = b; }
     }
     return read(reply, key, value);
+}
+// Mail does not keep what share a trust moogle gives: the rules then go by its kind, 5% or 10%. Make those the 50% and the 100% one.
+static void moogles(size_t size) { // of the game file; while its code can still be written
+    static const struct { int at; const char *was, *now; } share[] = { { 4, "50", "500" }, { 11, "100", "1000" } }; // in tenths of a percent
+    if (!have(MOOGLES, MOOGLES)) return;
+    for (int i = 0; i < 2; i++) {
+        uint32_t *w = (uint32_t *)place(MOOGLES) + share[i].at; int64_t here = (int64_t)w >> 12; // adrp and add: the address of the text
+        if ((w[0] & 0x9f000000) != 0x90000000 || (w[1] & 0xffc00000) != 0x91000000) continue;
+        int64_t pages = (int64_t)((uint64_t)((w[0] >> 5 & 0x7ffff) << 2 | (w[0] >> 29 & 3)) << 43) >> 43; char *text = (char *)((here + pages) << 12) + (w[1] >> 10 & 0xfff);
+        char *now = memmem(base, size, share[i].now, strlen(share[i].now) + 1); // the game has these texts too
+        if (text < (char *)base || text > (char *)base + size - 8 || strcmp(text, share[i].was) || !now) continue;
+        pages = ((int64_t)now >> 12) - here; w[0] = (w[0] & 0x9f00001f) | (pages & 3) << 29 | (pages >> 2 & 0x7ffff) << 5; w[1] = (w[1] & 0xffc003ff) | ((int64_t)now & 0xfff) << 10;
+    }
 }
 static void mail_connect(char *scene) { // the mail screen asks for the mail each time it opens; presents waiting in data/gifts are put in first
     static int known = -1; char dir[1100], p[1400]; snprintf(dir, sizeof dir, "%sgifts", data_dir); DIR *d = opendir(dir);
