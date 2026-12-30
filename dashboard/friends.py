@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Friend editor and top-up. Alone it opens a page in your browser for the owner of this Mac; play.py passes signed-in players' requests on to it.
 Friends go to a player's data/my-friends.json or to everyone-friends.json; players.publish makes the game's list from them.
-Lapis, tickets and materials go to a player's data/gifts, which the game empties into the in-game mail."""
-import glob, gzip, http.server, json, os, pickle, plistlib, re, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
+Lapis, items and gear go to a player's data/gifts, which the game empties into the in-game mail. Only castle() changes a save."""
+import fcntl, glob, gzip, http.server, json, os, pickle, plistlib, re, shutil, subprocess, sys, threading, time, urllib.parse, webbrowser, zipfile
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -287,7 +287,7 @@ def catalogue():
     both = lambda r, keys: [[int(n) for n in r[k].split(',')[:2]] for k in keys]  # a unit's stats at level 1 and at its top level
     order, japan = releases(unit_rows, group)
     return {
-        'units': {r['3HriTp6B']: {'name': units[r['3HriTp6B']], 'rarity': int(r['9fW0TePj']), 'level': int(r['aU3o2D4t']), 'shift': r['I3SKJ4q0'] == '1', 'nv': int(r['5Mgpv8hJ']), 'group': group(r), 'jp': r['3HriTp6B'] in japan, 'order': order[r['3HriTp6B']],
+        'units': {r['3HriTp6B']: {'name': units[r['3HriTp6B']], 'rarity': int(r['9fW0TePj']), 'level': int(r['aU3o2D4t']), 'shift': r['I3SKJ4q0'] == '1', 'nv': int(r['5Mgpv8hJ']), 'group': group(r), 'first': by_id.get(r['JPW8Vs40'], r)['woghJa61'], 'jp': r['3HriTp6B'] in japan, 'order': order[r['3HriTp6B']],
                                   'lb': min(int(r['ENwn42DV'] or 0), lb[r['PR2HIc71']]), 'types': r['yY7U9TsP'].split(','), 'stats': both(r, UNIT_STATS),
                                   'dual': alone.get(r['3HriTp6B'], [])} for r in unit_rows},
         'gear': {r['J1YX9kmM']: {'name': gear[r['J1YX9kmM']], 'kind': r['znGsI4f8'], 'type': r['8DZGF4Nn'], 'text': gear_text.get(r['J1YX9kmM'], ''), 'icon': icon(r),
@@ -298,9 +298,23 @@ def catalogue():
                                  
                                   'stats': [int(r[k].split(',')[1] or 0) for k in UNIT_STATS]} for r in mst('VISION_CARD')},
         'espers': {r['Iwfx42Wo']: {'name': beast_names[r['Iwfx42Wo']], 'icon': r['79YMZxpD']} for r in mst('BEAST')},
-        'tickets': tickets(icon), 'materials': materials(icon),
+        'tickets': tickets(icon), 'materials': materials(icon), 'castle': castle_abilities(),
         'races': list(text('TRIBE').values()), 'elements': ELEMENTS, 'ailments': AILMENTS,
     }, powers(unit_rows, passive, rules, learned)
+
+
+def castle_abilities():
+    """What Steel Castle Melfikya and the events like it can add to a weapon: to any, and to one certain weapon."""
+    names, does, found, only = text('ABILITY_NAME'), text('ABILITY_EXPLAIN_SHORT'), {}, {}
+    with open(os.path.join(MAC, 'assets/rules/equipment_growth.json'), encoding='utf-8') as f:
+        for event in json.load(f)['editions']:
+            for floor in event['offers']['floors']:
+                for x in floor['generic'] + floor['rare']:
+                    found[x['id']] = {**x, 'any': True}
+            for weapon, some in event['unique_by_item'].items():
+                for x in some:
+                    found.setdefault(x['id'], x); only.setdefault(weapon, set()).add(x['id'])
+    return {'abilities': {i: {'name': names.get(i, x['name']), 'text': does.get(i, '').replace('<br>', ', '), 'rare': x['rarity'], 'any': 'any' in x} for i, x in found.items()}, 'only': {w: sorted(some) for w, some in only.items()}}
 
 
 def tickets(icon):
@@ -353,9 +367,9 @@ def materials(icon):
         for i in sorted(set(ids) & set(items), key=int):
             out.setdefault('20:' + i, {'name': names.get(i, i).strip(), 'icon': icon(items[i]), 'for': []})['for'].append(use)
     for i in (*RARE, *(i for i in items if names.get(i, '').startswith('Obnixus Drop'))):
-        out['20:' + i] = {'name': names[i], 'icon': icon(items[i]), 'for': ['rare'], 'most': min(int(items[i]['9J6uRe8f']), 9999)}  # as many as the game holds
+        out['20:' + i] = {'name': names[i], 'icon': icon(items[i]), 'for': ['rare']}
     voucher = next(r for r in mst('IMPORTANT_ITEM') if r['2dfixko3'] == '904')
-    out['23:904'] = {'name': text('IMPORTANT_ITEM_NAME')['904'], 'icon': icon(voucher), 'for': ['rare'], 'most': 99}
+    out['23:904'] = {'name': text('IMPORTANT_ITEM_NAME')['904'], 'icon': icon(voucher), 'for': ['rare']}
     names = text('UNITS_NAME')
     for i in FODDER:  # these are units
         out['10:' + i] = {'name': names[i] + FODDER[i], 'icon': 'unit_ills_%s.png' % i, 'for': ['enhance'],
@@ -363,16 +377,91 @@ def materials(icon):
     return out
 
 
-def owned(folder):
-    """What the save holds now. Only read: the running game keeps its own copy and would overwrite any change."""
+def read_save(folder):
+    """The save, or None. The running game keeps its own copy and would overwrite any change."""
     try:
         with open(folder / 'data/exvius/state/campaign.json', encoding='utf-8') as f:
-            save = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
+        return None
+
+
+def worn(save, slots):
+    """How many of each item units wear ('equipment' or 'materia'). Every party has its own gear for a unit; the most it needs at once counts."""
+    out, parties = Counter(), [d.get('loadouts') or {} for d in save['party']['decks']]
+    for u in save['roster']:
+        most = Counter()
+        for x in [u] + [some[str(u['instance_id'])] for some in parties if str(u['instance_id']) in some]:
+            both = [x.get(slots) or [], x.get('shift_' + slots) or []]
+            most |= Counter(str(i) for ids in both for i in (ids.values() if isinstance(ids, dict) else ids))
+        out += most
+    del out['0'], out['']
+    return out
+
+
+def copies(save):
+    """The weapons with Steel Castle abilities, each with a number of its own, and how many plain ones of each weapon nobody wears."""
+    grown, on = (save.get('exvius_equipment_growth') or {}).get('items') or {}, worn(save, 'equipment')
+    return {'grown': {n: {'item': str(x['item_id']), 'abilities': [str(a['id']) for a in x['abilities']], 'worn': on[n] > 0} for n, x in grown.items()},
+            'spare': {str(i['item_id']): i['count'] - on[str(i['item_id'])] for i in save['inventory']['equipment'] if i['count'] > on[str(i['item_id'])]}}
+
+
+def castle(folder, cat, weapon, copy, abilities):
+    """Gives one copy of a weapon other Steel Castle abilities: the enhanced one with the number `copy`, or a plain one that nobody wears if that is empty."""
+    known = cat['castle']
+    if weapon not in cat['gear'] or cat['gear'][weapon]['kind'] != '1':
+        raise ValueError('only weapons can have these abilities')
+    if not isinstance(abilities, list) or not 0 < len(abilities) <= 3 or any(a not in known['abilities'] for a in abilities):
+        raise ValueError('choose 1 to 3 abilities')
+    for a in abilities:
+        if not known['abilities'][a]['any'] and a not in known['only'].get(weapon, ()):
+            raise ValueError('%s is for another weapon' % known['abilities'][a]['name'])
+    with open(folder / 'data/.lock', 'a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # the game holds it while it runs, and cannot start until this is done
+        except BlockingIOError:
+            return False
+        save = read_save(folder)
+        if not save:
+            raise ValueError('there is no save yet')
+        growth = save.get('exvius_equipment_growth') or {}
+        grown = growth.setdefault('items', {}); save['exvius_equipment_growth'] = growth
+        if copy:
+            if copy not in grown or str(grown[copy]['item_id']) != weapon:
+                raise ValueError('that copy is gone')
+            if str((growth.get('run') or {}).get('custom_item_id', '')) == copy:
+                raise ValueError('that copy is in the Steel Castle now. Finish there first')
+        else:
+            if not copies(save)['spare'].get(weapon):
+                raise ValueError('every copy is worn. Take one off in the game first')
+            have = save['inventory']['equipment']
+            row = next(i for i in have if str(i['item_id']) == weapon)
+            row['count'] -= 1
+            if not row['count']:
+                have.remove(row)
+            copy = next(str(n) for n in range(1520000000, 1 << 31) if str(n) not in grown)  # numbered as the game does
+            grown[copy] = {'item_id': weapon}
+        grown[copy]['abilities'] = [{'kind': 24, 'id': a} for a in abilities]
+        file = folder / 'data/exvius/state/campaign.json'
+        shutil.copy2(file, folder / 'data/campaign-before-castle.json')
+        p.write(file, json.dumps(save, ensure_ascii=False, indent=1))
+    return True
+
+
+def owned(folder):
+    """How many of everything the save holds."""
+    save = read_save(folder)
+    if not save:
         return {}
+    grown = copies(save)['grown']
     have = {'%s:%s' % (i['item_type'], i['item_id']): i['count'] for i in save['inventory']['items']}
+    have.update({'21:%s' % i['item_id']: i['count'] for i in save['inventory']['equipment']})
     have.update({'10:' + i: n for i, n in Counter(str(u['master_id']) for u in save['roster']).items()})
     have.update({'27:' + i: n for i, n in Counter(str(c['vc_id']) for c in save.get('vision_cards') or []).items()})
+    for kind, slots in (('21', 'equipment'), ('22', 'materia')):  # the gear that units come with is only listed once more of it arrives
+        have.update({kind + ':' + i: n for i, n in worn(save, slots).items() if kind + ':' + i not in have and i not in grown})
+    for x in grown.values():
+        have['21:' + x['item']] = have.get('21:' + x['item'], 0) + 1
     have['50:0'], have['30:0'] = save['currencies']['lapis_free'] + save['currencies']['lapis_paid'], save['currencies']['gil']
     return have
 
@@ -381,11 +470,12 @@ def give(wanted, cat, folder):
     """Leaves a present for the game to collect. `wanted` is {"kind:item": how many}; 50:0 is lapis, 30:0 gil."""
     if not isinstance(wanted, dict) or not 0 < len(wanted) <= 200:
         raise ValueError('choose between 1 and 200 different things at a time')
-    lines, known = [], {**cat['materials'], **cat['tickets'], **{'27:' + i: {**c, 'most': 200} for i, c in cat['cards'].items()}, '50:0': {'name': 'Lapis'}, '30:0': {'name': 'Gil'}}
+    lines, known = [], {**cat['materials'], **cat['tickets'], **{'27:' + i: {**c, 'most': 200} for i, c in cat['cards'].items()},
+                    **{kind + ':' + i: {**x, 'most': 99} for kind, some in (('21', 'gear'), ('22', 'abilities')) for i, x in cat[some].items()}, '50:0': {'name': 'Lapis'}, '30:0': {'name': 'Gil'}}
     for key, n in wanted.items():
         if key not in known:
             raise ValueError('unknown item ' + str(key))
-        most = {'50:0': 999999, '30:0': 99999999}.get(key) or known[key].get('most') or (9999 if known[key].get('coin') else 999)
+        most = {'50:0': 999999, '30:0': 99999999}.get(key) or known[key].get('most', 99999)  # the game takes more of an item than its own lists say; units and cards need a place each
         if type(n) is not int or not 0 < n <= most:
             raise ValueError('%s: choose from 1 to %d' % (known[key]['name'], most))
         lines.append('%s %d\n' % (key.replace(':', ' '), n))
@@ -641,6 +731,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif self.path == '/owned':
                 folder = p.players()[target(sent['who'], False)]
                 answer = {'have': owned(folder) if may(me, sent['who']) else None, 'waiting': waiting(folder)}
+                if sent['who'] == me:
+                    save = read_save(folder); answer.update(copies(save) if save else {'grown': {}, 'spare': {}})
+            elif self.path == '/castle':  # play.py closes the game first if the page asks for that
+                answer = {'open': not castle(p.players()[me], CAT, sent['weapon'], sent['copy'], sent['abilities'])}
             elif self.path == '/give':
                 give(sent['items'], CAT, p.players()[target(sent['who'], False)])
             elif self.path == '/code':
@@ -668,7 +762,7 @@ def frames():
 def ready():
     """catalogue() and art.index(), kept in __pycache__ until a file they are made from changes: making them takes seconds."""
     kept, sources = os.path.join(HERE, '__pycache__', 'catalogue'), [os.path.join(HERE, n) for n in ('friends.py', 'art.py', 'unit_list.json')]
-    for some in (STATIC + '/*_decoded/*.ndjson', MAC + '/assets/rules/gacha_*.json', MAC + '/assets/cpk/**/*.cpk', art.SD + '/*/*.cpk'):
+    for some in (STATIC + '/*_decoded/*.ndjson', MAC + '/assets/rules/gacha_*.json', MAC + '/assets/rules/equipment_growth.json', MAC + '/assets/cpk/**/*.cpk', art.SD + '/*/*.cpk'):
         sources += glob.glob(some, recursive=True)
     now = [(f, os.stat(f).st_mtime_ns, os.stat(f).st_size) for f in sorted(sources)]
     try:
@@ -840,12 +934,32 @@ if __name__ == '__main__':
             sent = [f.read_text().splitlines() for f in (here / 'data/gifts').iterdir()]
             assert len(sent) == 2 and max(map(len, sent)) <= 64 and len(set(sum(sent, []))) == len(use('ability')) + 1
             give({'27:401003701': 1, '27:900020101': 200}, CAT, anna)  # Dazzling Demoness and the card for experience
-            for bad in ({}, {'50:0': 0}, {'50:0': 10**9}, {'50:0': '5'}, {'20:1': 1}, {'10:900000301': 201}, {'10:900020401': 1000}, {'27:401003701': 201}, {'27:1': 1}, {'10:100000102': 1}, []):
+            give({'23:904': 12591, '20:106200100': 99999}, CAT, anna)  # vouchers for every list at once
+            give({'21:302000100': 1, '22:504230132': 1}, CAT, anna)  # a copy of gear and of an ability
+            for bad in ({}, {'21:302000100': 100}, {'22:1': 1}, {'23:904': 100000}, {'50:0': 0}, {'50:0': 10**9}, {'50:0': '5'}, {'20:1': 1}, {'10:900000301': 201}, {'10:900020401': 1000}, {'27:401003701': 201}, {'27:1': 1}, {'10:100000102': 1}, []):
                 try:
                     give(bad, CAT, anna)
                 except ValueError:
                     continue
                 raise AssertionError('accepted a bad top-up: %r' % (bad,))
+            state = anna / 'data/exvius/state'; state.mkdir(parents=True)
+            sword, gear = '302000100', {'1': '302000100', '2': '0'}
+            (state / 'campaign.json').write_text(json.dumps({'roster': [{'instance_id': '7', 'master_id': '100000102', 'equipment': gear, 'materia': ['504230132', '0']}], 'currencies': {'lapis_free': 1, 'lapis_paid': 0, 'gil': 2},
+                'party': {'decks': [{'loadouts': {'7': {'equipment': gear, 'materia': []}}}]}, 'inventory': {'items': [], 'equipment': [{'item_id': 302000100, 'count': 3}]}}))
+            put = lambda copy, abilities, weapon=sword: castle(anna, CAT, weapon, copy, abilities)
+            assert owned(anna)['21:' + sword] == 3 and owned(anna)['22:504230132'] == 1 and copies(read_save(anna)) == {'grown': {}, 'spare': {sword: 2}}
+            assert put('', ['410240', '410240', '450870']) and put('', ['410215']) and put('1520000000', ['100080'])  # one ability may be there twice
+            assert {n: x['abilities'] for n, x in copies(read_save(anna))['grown'].items()} == {'1520000000': ['100080'], '1520000001': ['410215']} and owned(anna)['21:' + sword] == 3
+            special = next(a for a in CAT['castle']['only']['1100000596'])
+            for bad in (('', ['410240']), ('5', ['410240']), ('1520000000', []), ('1520000000', ['410240'] * 4), ('1520000000', ['1']), ('1520000000', [special]), ('1520000000', ['410240'], '404000200')):  # the last plain copy is worn
+                try:
+                    put(*bad)
+                except ValueError:
+                    continue
+                raise AssertionError('accepted bad Steel Castle abilities: %r' % (bad,))
+            before = (state / 'campaign.json').read_text()
+            with open(anna / 'data/.lock', 'a') as playing:
+                fcntl.flock(playing, fcntl.LOCK_EX); assert not put('1520000000', ['410240']) and (state / 'campaign.json').read_text() == before
             assert p.pin_fits(anna, '1234') is None
             p.set_pin(anna, '1234'); was = p.key(anna)
             assert p.pin_fits(anna, '1234') and not p.pin_fits(anna, '1235') and p.by_key(was) == 'Anna' and p.by_key('') is None and p.named(' anna') == 'Anna'

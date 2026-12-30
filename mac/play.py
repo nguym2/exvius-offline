@@ -14,7 +14,7 @@ from players import HERE, PORT
 games, lock = {}, threading.Lock()
 wrong, pins = {}, threading.Lock()  # username -> (wrong PINs in a row, no more tries before)
 editor = None  # (process, port, secret) of friends.py
-stopped = set()  # players whose game the owner stopped while their page was open; it would start it again at once
+stopped = set()  # players whose game was stopped while their page was open; it would start it again at once
 job = {'running': False, 'text': '', 'done': 0, 'total': 0, 'error': ''}  # what the update is doing
 installing = False  # no game may start
 seen = time.time()  # the last request
@@ -83,6 +83,13 @@ def stop(name):
         game = games.pop(name, (None,))[0]
         if game and game.poll() is None:
             game.terminate(); game.wait()
+
+
+def close(name):
+    """Stops a game for good: an open page of it asks before it plays on."""
+    if any(r['name'] == name and r['state'] == 'playing' for r in overview()['players']):
+        stopped.add(name)
+    stop(name)
 
 
 def work(what):
@@ -154,8 +161,6 @@ def manage(asked):
                 wrong.pop(name, None)
         if do == 'delete' and folder == HERE:
             raise ValueError('The owner cannot be deleted.')
-        if do == 'stop' and any(r['name'] == name and r['state'] == 'playing' for r in overview()['players']):
-            stopped.add(name)
         if do == 'delete':
             with p.locked():
                 (folder / 'data/.ready').unlink(missing_ok=True)  # from now on nobody can start it
@@ -164,7 +169,7 @@ def manage(asked):
                 kept.parent.mkdir(exist_ok=True)
                 folder.rename(kept)
         else:
-            stop(name)  # with a new PIN too: the old key must stop working
+            close(name) if do == 'stop' else stop(name)  # with a new PIN too: the old key must stop working
         print(time.strftime('%H:%M'), name, {'stop': 'stopped', 'pin': 'has a new PIN', 'delete': 'deleted'}[do], 'by the owner', flush=True)
     elif do == 'add':
         p.add(str(asked['name']), str(asked['pin']))
@@ -277,6 +282,8 @@ class Host(BaseHTTPRequestHandler):
         path, player = self.path[8:], p.by_key(self.headers.get('X-Key', ''))
         if not player and path != '/' and not path.startswith(('/art/', '/builder/')):  # the page itself, the game's pictures and its item lists hold nothing private
             return self.reply(403, b'{"error": "Sign in first."}')
+        if player and path == '/castle' and re.search(rb'"close": ?true', body or b''):  # a save can only be changed while its game is closed
+            close(player)
         self.reply(*ask_editor(self.command, path, body, player or ''))
 
     def pass_to_game(self):
@@ -347,7 +354,7 @@ class Host(BaseHTTPRequestHandler):
                     return self.reply(403, b'{"error": "Sign in first."}')
                 if name in stopped:
                     stopped.discard(name)
-                    return self.reply(409, json.dumps({'error': 'The game was closed by ' + p.owner() + '. Tap here to play again.'}).encode())
+                    return self.reply(409, json.dumps({'error': 'The game was closed. Tap here to play again.'}).encode())
                 port, error = start(name)
                 return self.reply(503 if error else 200, json.dumps({'error': error} if error else {'name': name, 'owner': name == p.owner()}).encode())
             if self.path == '/status':
