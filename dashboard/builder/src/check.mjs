@@ -24,6 +24,12 @@ const chain = async (casts, early) => (await E.findUnits(ask({ chain: ['CWA'] },
 assert(await chain(1) > await chain(3) && await chain(3) >= await chain(3, true) && await chain(3, true) > 0);
 const taivas = await E.unit('100042407', true);
 assert(E.goals(taivas).some((g) => g.label.startsWith('Lyskilde Raseri')) && E.casts(taivas, 'MULTICAST_1288030').times === 4 && E.usualGoal(taivas) === 'physicalDamage');
+const base2 = (await E.findUnits(ask({ base: ['2'] }))).map((u) => u.id);
+assert(base2.includes('100000106') && base2.includes('100000206') && !base2.some((id) => /^80/.test(id))); // not the story's copies
+const castle = { abilities: { 1: { any: true, adds: { 'atk%': 40 } }, 2: { any: true, adds: { 'mag%': 40 } }, 3: { any: true, adds: { 'atk%': 20 } }, 4: { any: false, adds: { 'atk%': 30, dualWielding: { atk: 50 } } } }, only: { 303010900: ['4'] } };
+const plain = E.prepare(taivas, { goal: 'physicalDamage' }), rich = E.prepare(taivas, { goal: 'physicalDamage', castle });
+assert.deepEqual([rich.enhance({ id: '303010900' }), rich.enhance({ id: '1' }), plain.enhance({ id: '1' })], [[4, 1, 3], [1, 3], []]); // the best for ATK, its own ability first
+assert.deepEqual(E.fromText(text.replace('ATK+90', 'ATK+90 (IW :ATK +40%, ATK +15%, Seal of Life and Power Lv. 4)'))[0].castle, [['410240', '410215', '450870'], []]);
 assert((await E.unit('100000102')) && (await E.unit('100000106')) && (await E.unit('5')) === null);
 console.log('ok:', all.length, 'great swords,', anyone.length, 'units,', breaks.length, 'with a strong ATK break');
 if (none.length) console.log('no unit has:', none.join(', '));

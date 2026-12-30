@@ -450,6 +450,7 @@ int main(int argc, char **argv) {
     const char *script = getenv("SCRIPT"); FILE *steps = script ? fopen(script, "r") : 0;
     const char *port = getenv("WEB"); if (port) { window_awake(1); stream_open(atoi(port), getenv("WEB_KEY"), touched, w, h); }
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0); // or macOS lets sleeps run late
+    int *speed = (int *)(base + 0x4710000); if (*speed == 1) *speed = 3; // battles: what the button in them switches between 1 and 3, kept until the game closes
     calls++; // from here on, each frame's Java objects are freed at its end
     for (int f = 1; window_events(); f++) {
         if (steps) follow_script(steps, w, h);

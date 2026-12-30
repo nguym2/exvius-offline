@@ -15,7 +15,8 @@
 #include "window.h"
 
 enum { W = 640, H = 1136, BW = 32, BH = 16, COLS = W / BW, BLOCKS = COLS * (H / BH), AHEAD = 3, QUEUE = 64, SOUNDS = 12, SOUND = 882 * 4, AWAY = 600 }; // AHEAD: pictures on their way at once, more would add delay; AWAY: seconds until a game nobody watches quits
-typedef struct { int what; float x, y; double sent; } Touch;
+typedef struct { int what; // 0 down, 1 move, 2 up, 3 up and down elsewhere: the next finger (see fingers in stream.html)
+    float x, y; double sent; } Touch;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t ready = PTHREAD_COND_INITIALIZER;
 static int viewer = -1, visit, ahead, full, queued, sounds; static Touch queue[QUEUE]; static double last_touch; static uint8_t sound[SOUNDS][SOUND]; static NSMutableArray<NSData *> *notes; static NSString *answer; // under lock
 static int game_w, game_h, held; static double pixels_touch; static char key[64], cookie[80]; static void (*on_touch)(int, float, float);
@@ -74,7 +75,7 @@ void stream_touches(void) {
     memmove(queue, queue + n, (queued -= n) * sizeof *queue); if (n) last_touch = now[n - 1].sent;
     int gone = viewer < 0 && !queued; pthread_mutex_unlock(&lock);
     static float x, y;
-    for (int i = 0; i < n; i++) { Touch t = now[i]; if (t.what == 0 ? held : !held) continue; held = t.what != 2; on_touch(t.what, x = t.x * game_w, y = t.y * game_h); }
+    for (int i = 0; i < n; i++) { Touch t = now[i]; if (t.what == 3) { if (held) on_touch(2, x, y); held = 0; t.what = 0; } if (t.what == 0 ? held : !held) continue; held = t.what != 2; on_touch(t.what, x = t.x * game_w, y = t.y * game_h); }
     if (gone && held) { held = 0; on_touch(2, x, y); } // the connection dropped with a finger down
 }
 void stream_frame(void) {
@@ -134,7 +135,7 @@ static void play(int s) { // until the browser leaves or another one takes over
         if (!mine) {}
         else if (b[0] == 'a') { if (ahead > 0) ahead--; }
         else if (b[0] == 't') answer = text ?: @"";
-        else if (b[0] != 'l' && sscanf((char *)b, "%d %f %f %lf", &t.what, &t.x, &t.y, &t.sent) == 4 && t.what >= 0 && t.what <= 2 && t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1) {
+        else if (b[0] != 'l' && sscanf((char *)b, "%d %f %f %lf", &t.what, &t.x, &t.y, &t.sent) == 4 && t.what >= 0 && t.what <= 3 && t.x >= 0 && t.x <= 1 && t.y >= 0 && t.y <= 1) {
             if (t.what == 1 && queued && queue[queued - 1].what == 1) queue[queued - 1] = t; else if (queued < QUEUE) queue[queued++] = t;
         }
         pthread_mutex_unlock(&lock); if (!mine) break;

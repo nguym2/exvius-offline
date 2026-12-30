@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 POOL = HERE.parent / 'dashboard/random_friends.json'  # units with their gear and names
 MST = HERE.parent / 'game/static/mst_decoded'  # the game's own tables
 PORT = int(os.environ.get('PORT', 8940))
+CROWD = 50  # random friends at once, ten on each tab
 MOST = 10  # players; anyone on the network can make a new one
 MINE, EVERYONE = 910000001, 920000001  # where the friend ids of each list start
 VISITORS = 930000000  # random friends; the last digit of their ids is the tab of the companion screen (1 to 5), see java.h
@@ -160,12 +161,12 @@ def friends_of(folder):
 
 
 def visitors(folder):
-    """The random friends of a player: whether the game shows them, how many there have been, and the 25 of now."""
+    """The random friends of a player: whether the game shows them, how many there have been, and those of now."""
     return read(folder / 'data/random-friends.json', None) or new_visitors(folder)
 
 
 def new_visitors(folder):
-    """Five other random friends for each tab, none of them a unit the player has as a friend or just had here."""
+    """Ten other random friends for each tab, none of them a unit the player has as a friend or just had here."""
     had = read(folder / 'data/random-friends.json', {'on': True, 'count': 0, 'friends': []})
     if not had['on']:
         return had
@@ -173,13 +174,13 @@ def new_visitors(folder):
     known, names = {f['unit']['master_id'] // 100 for f in before}, {f['display_name'] for f in before}  # // 100: the same unit, whatever its form
     units = [u for u in pool['units'] if u['master_id'] // 100 not in known]
     names = [n for n in pool['names'] if n not in names]
-    units = random.sample(units if len(units) >= 25 else pool['units'], 25)
-    names = random.sample(names if len(names) >= 25 else pool['names'], 25)
+    units = random.sample(units if len(units) >= CROWD else pool['units'], CROWD)
+    names = random.sample(names if len(names) >= CROWD else pool['names'], CROWD)
     now = []
     for n, (u, name) in enumerate(zip(units, names)):  # always new ids: the client keeps the vision card of an id it has seen
         now.append(pack({'display_name': name, 'friend_id': VISITORS + (had['count'] + n) % 1000000 * 10 + n % 5 + 1, 'rank': random.randint(150, 200),
                          'unit': {k: v for k, v in u.items() if k != 'ex'}}, u['ex']))
-    had = {'on': True, 'count': had['count'] + 25, 'friends': now, 'last': had['friends']}
+    had = {'on': True, 'count': had['count'] + CROWD, 'friends': now, 'last': had['friends']}
     write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
     return had
 
@@ -210,6 +211,31 @@ def awakenings():
             for _ in step:  # never round in circles
                 step[first] = step.get(step[first], step[first])
     return steps
+
+
+CASTLE = 1529000000  # a weapon with Steel Castle abilities has a number of its own, from 1520000000; these are far from the player's
+
+
+def castled(friends):
+    """The same friends, holding weapons with the Steel Castle abilities the page gave them. The game's rules have no place for these:
+    they go after a ^ behind the last gear, where friend_field (java.h) passes them on as "number:weapon:24@ability:...,..."."""
+    out = []
+    for f in friends:
+        u, found = f['unit'], []
+        gear = list(u['equipment'])
+
+        def number(c):
+            found.append(':'.join([str(CASTLE + len(found)), str(c['item']), *('24@' + a for a in c['abilities'])]))
+            return CASTLE + len(found) - 1
+        for n, c in enumerate(u.get('castle') or []):
+            if c and gear[n] == c['item']:
+                gear[n] = number(c)
+        for n, c in enumerate(u.get('shift', {}).get('castle') or []):
+            slot = r'(?<=[|@])%d-%d(?=[@;])' % (n + 1, c['item'] if c else 0)
+            if c and re.search(slot, gear[5]):
+                gear[5] = re.sub(slot, '%d-%d' % (n + 1, number(c)), gear[5])
+        out.append(dict(f, unit=dict(u, equipment=gear[:5] + ['%s^%s' % (gear[5], ','.join(found))])) if found else f)
+    return out
 
 
 def awake(friends):
@@ -243,7 +269,7 @@ def publish(folder):
             seen.add(f['friend_id']); found.append(f)
     if more['on'] or not found:  # the companion screen is never empty
         found += more['friends']
-    text, f = json.dumps({'friends': awake(found)}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
+    text, f = json.dumps({'friends': awake(castled(found))}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
     if not f.exists() or f.read_text(encoding='utf-8') != text:
         write(f, text)
 

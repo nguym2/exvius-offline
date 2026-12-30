@@ -33,7 +33,7 @@ dialog input { display: block; box-sizing: border-box; width: 100%; margin: 12px
 <dialog id="ask"><form method="dialog"><label><span id="title"></span><input id="text" autocomplete="off"></label><button value="ok">OK</button><button value="" id="no" formnovalidate>Cancel</button></form></dialog>
 <script>
 const $ = id => document.getElementById(id), game = $('game'), pen = game.getContext('2d', { alpha: false }), BW = 32, BH = 16, COLS = 20
-let key = localStorage.signin, live, where, frames = 0, bytes = 0, delays = [], delay = 0, seen = 0, down = false, frame, sound, next = 0
+let key = localStorage.signin, live, where, frames = 0, bytes = 0, delays = [], delay = 0, seen = 0, frame, sound, next = 0
 const say = t => $('say').textContent = t
 
 async function connect() { // the host starts the game if it is not running and says where it is
@@ -57,7 +57,7 @@ async function connect() { // the host starts the game if it is not running and 
     })
   }
   ws.onclose = e => {
-    down = false; walking = ''; if (live != ws) return
+    hand.clear(); walking = ''; if (live != ws) return
     if (e.code == 4000) { say('The game was opened on another device. Tap here to play on this one.'); return }
     say('Connection lost. Trying again...'); setTimeout(connect, 500)
   }
@@ -95,10 +95,30 @@ function ask(title, text, max, answer) {
   d.onclose = () => { if (answer && live.readyState == 1) live.send('t' + (d.returnValue == 'ok' ? $('text').value : text)) }
 }
 $('say').onclick = () => { if (live?.readyState == 3) { say('Connecting...'); connect() } }
+// The game follows one finger. To chain, units are tapped with several at once: the others wait here, and each becomes a tap of its
+// own as soon as it or the one before it lifts. put(what, x, y): 0 down, 1 move, 2 up, 3 up and at once down for the next finger.
+function fingers(put) {
+  let main; const others = new Map(), far = (f, x, y) => f.moved ||= Math.hypot(x - f.x, y - f.y) > .03, quick = (f, now) => !f.moved && now - f.at < 350 // longer opens a menu
+  return {
+    get down() { return !!main }, clear() { main = null; others.clear() },
+    0(id, x, y, now) { const f = { id, x, y, at: now }; if (main) others.set(id, f); else { main = f; put(0, x, y) } },
+    1(id, x, y) { const f = main?.id == id ? main : others.get(id); if (!f) return; far(f, x, y); if (f == main) put(1, x, y) },
+    2(id, x, y, now, cancelled) {
+      if (main?.id == id) {
+        const [next] = others.values(); if (!next) { put(2, x, y); main = null; return }
+        others.delete(next.id); main = next; put(3, next.x, next.y); return
+      }
+      const f = others.get(id); others.delete(id); if (!f || cancelled || !quick(f, now) || !quick(main, now)) return // while one finger scrolls or holds, the others do nothing
+      put(3, f.x, f.y); put(2, f.x, f.y); main = null
+      const [next] = others.values(); if (next) { others.delete(next.id); main = next; put(0, next.x, next.y) }
+    },
+  }
+}
+const hand = fingers((what, x, y) => live.send(`${what} ${x.toFixed(4)} ${y.toFixed(4)} ${performance.now().toFixed(2)}`))
 function touch(what, e) {
-  if (!e.isPrimary || e.button > 0 || live?.readyState != 1 || (what && !down) || walking) return
-  down = what != 2; const r = game.getBoundingClientRect(), at = (v, a, n) => Math.min(1, Math.max(0, (v - a) / n)).toFixed(4)
-  live.send(`${what} ${at(e.clientX, r.left, r.width)} ${at(e.clientY, r.top, r.height)} ${performance.now().toFixed(2)}`)
+  if (e.button > 0 || live?.readyState != 1 || walking) return
+  const r = game.getBoundingClientRect(), at = (v, a, n) => Math.min(1, Math.max(0, (v - a) / n))
+  hand[what](e.pointerId, at(e.clientX, r.left, r.width), at(e.clientY, r.top, r.height), performance.now(), e.type == 'pointercancel')
 }
 game.onpointerdown = e => { game.setPointerCapture(e.pointerId); touch(0, e) }; game.onpointermove = e => touch(1, e); game.onpointerup = game.onpointercancel = e => touch(2, e)
 game.oncontextmenu = e => e.preventDefault()
@@ -108,7 +128,7 @@ let walking = ''
 function walk() {
   let x = 0, y = 0; for (const k of keys) { x += WAYS[k][0]; y += WAYS[k][1] }
   const to = x || y ? `${.5 + .25 * Math.sign(x)} ${(.6 + .14 * Math.sign(y)).toFixed(2)}` : '', put = (what, at) => live.send(`${what} ${at} ${performance.now().toFixed(2)}`)
-  if ((!to && !walking) || down) return; if (live?.readyState != 1) { walking = ''; return }
+  if ((!to && !walking) || hand.down) return; if (live?.readyState != 1) { walking = ''; return }
   if (!walking) put(0, '.5 .6'); if (to) put(1, to); else { put(1, '0 0'); put(2, '0 0') } // let go in the corner, where there is no button to press by accident
   walking = to
 }

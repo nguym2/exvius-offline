@@ -424,7 +424,7 @@ static void *friend_request_url(uint8_t *request) { return ((void *(*)(void *))s
 // The client can give a friend a second set of gear for the Brave Shift form and an EX awakening level, which shifting needs, but
 // the game's rules have no place for them. friends.py puts the second set behind a | in the last gear and ability slot, where
 // the client looks for it, and ";level,HP,MP,ATK,DEF,MAG,SPR" (what EX awakening adds) at the end of the gear.
-// players.py adds the awakened abilities behind a ~ after that, as the client reads them: "1:ability:its awakened form,...". The fields of a friend come in alphabetical order.
+// players.py adds weapons with Steel Castle abilities behind a ^ after that, "number:weapon:24@ability:...,...", and the awakened abilities behind a ~ at the end, as the client reads them: "1:ability:its awakened form,...". The fields of a friend come in alphabetical order.
 static int friend_field(void *reply, const char *key, const char *value) { // stands in for ReinforcementResponse::readParamCommon
     static const char *stats[] = { "em5hx4FX", "L0MX7edB", "o7Ynu1XP", "6tyb58Kc", "Y9H6TWnv", "sa8Ewx3H" };
     static __thread int ex[7], def; static int (*read)(void *, const char *, const char *); char b[4096], *end;
@@ -432,6 +432,7 @@ static int friend_field(void *reply, const char *key, const char *value) { // st
     if (!strcmp(key, "3HriTp6B")) memset(ex, 0, sizeof ex); // a new friend
     if (!strcmp(key, "m3Wghr1j") && tab_of(value)) read(reply, "Y58ENcB4", tab_of(value)); // the id comes after the tab
     if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), '~'))) { *end++ = 0; read(reply, "7prvxi90", end); char v[4096]; return friend_field(reply, key, strcpy(v, b)); }
+    if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), '^'))) { *end++ = 0; read(reply, "7yPoWe4Z", end); char v[4096]; return friend_field(reply, key, strcpy(v, b)); }
     if (!strcmp(key, "93Y6evuT") && strlen(value) < sizeof b && (end = strchr(strcpy(b, value), ';'))) {
         *end++ = 0; if (sscanf(end, "%d,%d,%d,%d,%d,%d,%d", ex, ex + 1, ex + 2, ex + 3, ex + 4, ex + 5, ex + 6) != 7) memset(ex, 0, sizeof ex);
         char s[64]; snprintf(s, sizeof s, "%d", ex[0]); read(reply, "f8vk4JrD", s);

@@ -53,6 +53,8 @@ without a window and without sound here; picture, sound, typing and the game's o
   nobody plays; after a wrong PIN that takes an hour. `mac/run.sh autostart off` turns it off. Messages are in `mac/autostart.log`.
 - **Full screen on an iPhone:** in Safari or Chrome, tap Share, then **Add to Home Screen**, and play from that icon; it asks you to sign in once. In the
   browser the bars stay: it only hides them on pages that scroll.
+- **Chaining on a phone:** tap units with several fingers at once. The game itself follows one finger, so the taps reach it one after another, a frame or two apart (`node mac/check-touch.mjs` tests this). While one finger swipes or holds, the others do nothing.
+- **Battle speed** starts at 3x each time the game starts; the button in battle still changes it.
 - **Walking with a keyboard:** arrow keys or WASD. With a mouse, hold and drag as with a finger; short drags turn faster.
 - **Sound** starts at the first tap. An iPhone in silent mode stays silent.
 - Everything goes through port 8940. `/user/NAME` opens that player's game directly, after signing in as them; the games themselves
@@ -92,7 +94,7 @@ opens a page in your browser with two parts, for the owner. Signed-in players ge
 You do not need to own anything. Press Save, then open the companion screen in the game (if it is already open, go back
 and open it again). A companion you have already taken into a quest does not change.
 
-Each unit is listed once. Two switches on its screen, **NV+** and **Brave Shift**, change its form, so Slayer of God Fei
+Each unit is listed once. Two switches above its picture, **NV+** and **Brave Shift**, change its form, so Slayer of God Fei
 becomes Weltall-2. Each form has its own gear and abilities, as in the game; level, vision card and esper are shared. When
 only one form has gear, the page warns you after **Auto build** and before saving: **Copy** (without what the other form cannot
 wear), **Auto build**, **Customize**, or **Skip** to leave it empty. The friend starts a battle in the normal form
@@ -104,7 +106,9 @@ The screen shows the stats, resistances and killers of the chosen form, before b
 gear, abilities and vision card, added up like the client does (`BattleUnit::getTotalAtk`, `getTotalElementResist` and their
 neighbours), so they match the game. As in the game, a friend's esper adds nothing.
 
-The game's built-in rules have no place for a second set of gear or an EX level. `friends.py` appends them to the last gear and
+Under each weapon is a button for its Steel Castle abilities, up to three, shown by what they do (ATK/MAG +35%). They count in the stats and in the game.
+
+The game's built-in rules have no place for a second set of gear, an EX level or Steel Castle abilities. `friends.py` and `players.py` append them to the last gear and
 ability slot in `friends.json`, where `friend_field` in `java.h` and the client pick them up.
 
 The page follows the game's own equip rules, read from the client (`UnitEquipUtil`) and its data:
@@ -123,18 +127,19 @@ There are two kinds of list: each player's own friends (`data/my-friends.json`) 
 your own friends first, then everyone's, on the **Favorite** tab; `players.py` writes that whole list to `data/friends.json`, so
 do not edit that file. The presets that came with the game are no longer shown.
 
-**Random friends:** each tab of the companion screen (Favorite, Event 1, Event 2, Nemesis 1, Nemesis 2) also has five random friends,
-different for each player. After every finished quest 25 others take their place, none a unit you have as a friend or just had;
+**Random friends:** each tab of the companion screen (Favorite, Event 1, Event 2, Nemesis 1, Nemesis 2) also has ten random friends,
+different for each player. After every finished quest 50 others take their place, none a unit you have as a friend or just had;
 giving up a quest keeps them. In the game they have no FRIEND label, and **Friend Requests** after the quest adds one to your own list. **Random friends in the game** on the Friends page turns them off
 (they stay while you have no other friend). They come from `dashboard/random_friends.json` and are kept in `data/random-friends.json`.
 
-**5 random friends** adds five
+**10 random friends** adds ten
 Global Neo Vision units that are not in the list yet, each with strong gear for its role in both forms. If something is wrong with
 the list, the game keeps the last good one and `last-run.log` says why.
 
 **Auto build** on a unit fills equipment, abilities, vision card and esper of the form on screen with the best build for a goal:
 damage, a stat, its limit burst, or one of its own abilities. It counts as FFBE Equip Reborn does by default: top level, full
-pots, EX awakening, the unit's own leader skill, an enemy with 100 in every stat. **Include JP** also allows what only the
+pots, EX awakening, the unit's own leader skill, an enemy with 100 in every stat. **Steel Castle** (on) also gives every weapon the three abilities that raise
+the goal's stats most, each once per weapon. **Include JP** also allows what only the
 Japanese version has; the choice counts for the whole page, and is off at first. The search runs in the browser, on half of its
 processor cores. Most units take a second or two; **Stop** keeps the best build so far. Once one form has gear, the other
 is built around the same vision card and esper. A few old units with a late Neo Vision
@@ -146,10 +151,10 @@ any words. Results show the amounts you asked for. **Japan** under Game version 
 
 **Share** shows a QR code and a link that hold the whole build, with the gear of both forms. Scan it with a phone's camera on
 the same Wi-Fi, or paste the link under **Import a build**. The same box takes the text that FFBE Equip Reborn makes (Share this build,
-Text) and can turn it into a QR code; item enhancements in it are left out. Share can also put a copy straight into any player's list.
+Text) and can turn it into a QR code; the abilities it lists for weapons come along. Share can also put a copy straight into any player's list.
 
-Unit search and Encyclopedia show what you own. In the Encyclopedia, **Send me a copy** mails you the item, and a weapon lists its Steel Castle abilities:
-each copy has its own, up to three. They can only be saved while your game is closed; the page offers to close it. The save
+Unit search and Encyclopedia show what you own, at any rank, and can show only that. **Obtain** mails you the item or unit. **Edit** on a weapon lists your copies:
+each has its own Steel Castle abilities, up to three. They can only be saved while your game is closed; the page offers to close it. When a party needs every copy without abilities, one of its units wears the new one. The save
 from before the last change is kept as `data/campaign-before-castle.json`.
 
 **Lapis & items** sends lapis, gil, summon tickets, the materials for espers, abilities, EX and unit awakening, and pots, doors, cactuars, over-level units, trust moogles, any vision card and rare items such as Star Quartz and Omniprisms, in any amount, to the in-game mail of the player you pick; every player can send to every other. Open the
