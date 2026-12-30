@@ -113,7 +113,7 @@ export interface Options {
   /** the abilities that Steel Castle Melfikya can add to a weapon: every weapon then has the best three for the goal, each once, as on the site */
   castle?: Castle;
 }
-export interface Castle { abilities: Record<string, { any: boolean; adds: Any }>; only: Record<string, string[]>; }
+export interface Castle { abilities: Record<string, { any: boolean; /** of weapons that can have it, numbered as in weaponList from 1 */ types?: string[]; adds: Any }>; only: Record<string, string[]>; }
 export interface Built { /** of the two hands */ castle: string[][]; equipment: number[]; abilities: number[]; card: string; esper: string; value: number; names: string[]; builds: number; }
 
 const isJapan = (x: Any): boolean => x.server === 'JP';
@@ -149,8 +149,9 @@ export function prepare(u: Loaded, options: Options) {
   const helps = ({ adds }: Any) => (build.involvedStats as string[]).reduce((n, s) => n + (s === 'lbDamage' ? adds.lbDamage ?? 0 : (adds[s + '%'] ?? 0) + ['singleWielding', 'singleWieldingOneHanded', 'dualWielding', 'oneWeaponMastery'].reduce((m, k) => m + (adds[k]?.[s] ?? 0), 0)), 0);
   const castle = options.castle, enchantments: Any = Object.fromEntries(Object.entries(castle?.abilities ?? {}).map(([id, a]) => [id, { enchant: a.adds }]));
   const rank = (list: string[]) => list.map((id) => [id, helps(castle!.abilities[id])] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([id]) => +id);
-  const general = castle ? rank(Object.keys(castle.abilities).filter((id) => castle.abilities[id].any)).slice(0, 3) : [];
-  const enhance = (item: Any): number[] => { const own = castle?.only[gameId(item)]; return own ? rank([...own, ...general.map(String)]).slice(0, 3) : general; };
+  const byType: Record<string, number[]> = {};
+  const general = (type: string) => byType[type] ??= rank(Object.entries(castle?.abilities ?? {}).filter(([, a]) => a.any || a.types?.includes(String((weaponList as string[]).indexOf(type) + 1))).map(([id]) => id)).slice(0, 3);
+  const enhance = (item: Any): number[] => { const own = castle?.only[gameId(item)]; return own ? rank([...own, ...general(item.type).map(String)]).slice(0, 3) : general(item.type); };
   const { known } = options;
   const usable = items.filter((i) => (options.jp || !isJapan(i) || (i.type === 'visionCard' && gameId(i) === options.card)) && (!known || (!i.exAbility && known.has(gameId(i)))) && (!options.card || i.type !== 'visionCard' || gameId(i) === options.card));
   const storage = new DataStorage({ currentBuild: () => build, ownedUnits: () => null, itemEnchantments: () => enchantments, allBuilds: () => null });
@@ -341,7 +342,7 @@ function describe(item: Any): { does: string[]; limits: string[]; from: string[]
 }
 
 /** What the site says of an item of our game; more than one part when it does something else with other gear. */
-export const about = (id: string) => items.filter((i) => gameId(i) === id).map(describe);
+export const about = (id: string) => items.filter((i) => gameId(i) === id).map(describe).map((x) => ({ ...x, does: x.does.map((desc) => inWords({ desc })) }));
 
 // --- Unit search ---
 
@@ -373,10 +374,30 @@ export async function findUnits(q: Query): Promise<Found[]> {
     return [{ id, site: unit.id, shift: !!unit.braveShifted, name: unit.name, roles: unit.roles ?? [], has: matchedValues(searchData, state).map((m) => ({ key: m.key, value: m.value, amount: m.amount, where: whereFound(m) })) }];
   });
 }
+const and = (list: string[]) => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** What a skill does, in words: the site leaves some numbers of the game in. Their meaning is from the game's own texts of the skills that use them. */
+export function inWords({ desc, effect }: Any): string {
+  const removes = /^Remove effects ([\d, and]+) from (.*)$/s.exec(desc);
+  if (removes) {
+    const ids = removes[1].match(/\d+/g)!.map(Number), elements = elementList as string[], those = (from: number, list: string[]) => list.filter((_, i) => ids.includes(from + i));
+    const parts = ([[1, ['ATK', 'DEF', 'MAG', 'SPR'], 'boosts to #'], [5, ['ATK', 'DEF', 'MAG', 'SPR'], 'reductions to #'], [9, elements, 'boosts to # resistance'], [17, elements, 'reductions to # resistance'], [27, elements, 'the # element added to physical attacks']] as [number, string[], string][])
+      .flatMap(([from, list, words]) => { const some = those(from, list); return some.length ? [some.length === 8 ? words.replace('the # element', 'any element').replace('to #', 'to any') : words.replace('#', and(some))] : []; });
+    if (ids.includes(25)) parts.push('cover effects');
+    if (ids.includes(35)) parts.push('evasion effects');
+    if (ids.some((i) => i === 26 || i > 35)) parts.push('another status effect'); // the game does not say which
+    return `Remove ${parts.join(', and ')} from ${removes[2]}`;
+  }
+  const unknown = /^Unknown (?:active|passive) effect type '(\d+)'/.exec(desc)?.[1], damage = effect?.damage;
+  if (unknown === '1024' && damage) return `Evocation damage (${and([damage.magCoef && `${damage.magCoef}x MAG`, damage.sprCoef && `${damage.sprCoef}x SPR`].filter(Boolean))} at 100% morale, more with higher morale${damage.elements?.length ? ', ' + and(damage.elements) : ''}) to ${effect.area === 'AOE' ? 'all enemies' : 'one enemy'}`;
+  if (unknown) return { 104: 'After reviving, enable certain abilities', 106: 'Raise the damage limit of chains by 200% when armed with two one-handed weapons' }[unknown] ?? 'Another effect, which the data does not describe';
+  return desc.replace('Intercept unknown damage', 'Intercept physical and magic damage')
+    .replace(/(LB|ability) modifier of skill effect types? [\d, and]+ by/, (_: string, kind: string) => `damage modifier of certain ${kind === 'LB' ? 'LBs' : 'abilities'} by`)
+    .replace(/ \[\(\d+\)(?: \/ \+\d+ \(\d+\))*\]/g, '').replace(/\s*\(\d{5,}(?:, ?\d{5,})*\)/g, ''); // the game's numbers of skills
+}
 /** The skills of a unit, those that match the search first. */
 export async function skillsOf(site: string, q: Query): Promise<{ name: string; kind: string; lines: string[]; match: boolean }[]> {
   const { skills } = await unitFile(site), wanted = new Set(skillsToDisplay(skills, stateOf(q)).map(String));
-  const lines = (effects: Any[]) => effects.map((e) => e.desc).filter(Boolean);
+  const lines = (effects: Any[]) => { const some = effects.filter((e) => e.desc).map(inWords), real = some.filter((t) => t !== 'No effect'); return real.length ? real : some; };
   const row = (kind: string) => (s: Any) => ({ name: s.name, kind, lines: lines(s.effects), match: wanted.has(String(s.id)) });
   return [{ name: skills.lb.name, kind: 'Limit burst', lines: lines(skills.lb.maxEffects), match: wanted.has('lb') }, ...skills.actives.map(row('Ability')), ...skills.magics.map(row('Magic')), ...skills.passives.map(row('Passive'))]
     .sort((a, b) => +b.match - +a.match);

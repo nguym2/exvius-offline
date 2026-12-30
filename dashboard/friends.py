@@ -359,20 +359,23 @@ def in_numbers(effects, params):
 
 
 def castle_abilities():
-    """What Steel Castle Melfikya and the events like it can add to a weapon: to any, and to one certain weapon."""
-    names, does, found, only, out = text('ABILITY_NAME'), text('ABILITY_EXPLAIN_SHORT'), {}, {}, {}
+    """What Steel Castle Melfikya and the events like it can add to a weapon: to any, to those of certain types ('types'), and to one certain weapon.
+    Only the rules of the events say which types; the permanent castle has the same abilities."""
+    names, does, found, only, types, out = text('ABILITY_NAME'), text('ABILITY_EXPLAIN_SHORT'), {}, {}, {}, {}
     with open(os.path.join(MAC, 'assets/rules/equipment_growth.json'), encoding='utf-8') as f:
         for event in json.load(f)['editions']:
             for floor in event['offers']['floors']:
                 for x in floor['generic'] + floor['rare']:
                     found[x['id']] = {**x, 'any': True}
+                    if 'category' in x:
+                        types.setdefault(x['id'], set()).add(str(x['category']))
             for weapon, some in event['unique_by_item'].items():
                 for x in some:
                     found.setdefault(x['id'], x); only.setdefault(weapon, set()).add(x['id'])
     for r in mst('ABILITY'):
         if r['Ga5V42LZ'] in found:
             i = r['Ga5V42LZ']; x = found[i]; words, adds = in_numbers(r['2kq0BpnD'], r['Ha9G5sCS']) if r['KosY4a18'] == '1' else ('', {})
-            out[i] = {'name': words or names.get(i, x['name']), 'text': '' if words else does.get(i, '').replace('<br>', ', '), 'rare': x['rarity'], 'any': 'any' in x, 'adds': adds}
+            out[i] = {'name': words or names.get(i, x['name']), 'text': '' if words else does.get(i, '').replace('<br>', ', '), 'rare': x['rarity'], 'any': 'any' in x and i not in types, 'types': sorted(types.get(i, ()), key=int), 'adds': adds}
     return {'abilities': out, 'only': {w: sorted(some) for w, some in only.items()}}
 
 
@@ -468,20 +471,20 @@ def copies(save):
             'plain': {**{i: n for i, n in worn(save, 'equipment').items() if i not in grown}, **listed}}
 
 
-def castle_fits(cat, weapon, abilities):
+def castle_fits(cat, weapon, abilities, had=()):
+    """Raises ValueError if the weapon cannot have these. What it `had` already may stay: the game itself is less strict."""
     known = cat['castle']
     if weapon not in cat['gear'] or cat['gear'][weapon]['kind'] != '1':
         raise ValueError('only weapons can have these abilities')
     if not isinstance(abilities, list) or not 0 < len(abilities) <= 3 or any(a not in known['abilities'] for a in abilities):
         raise ValueError('choose 1 to 3 abilities')
     for a in abilities:
-        if not known['abilities'][a]['any'] and a not in known['only'].get(weapon, ()):
-            raise ValueError('%s is for another weapon' % known['abilities'][a]['name'])
+        if not known['abilities'][a]['any'] and cat['gear'][weapon]['type'] not in known['abilities'][a]['types'] and a not in known['only'].get(weapon, ()) and a not in had:
+            raise ValueError('%s is for %s' % (known['abilities'][a]['name'], 'other types of weapons' if known['abilities'][a]['types'] else 'another weapon'))
 
 
 def castle(folder, cat, weapon, copy, abilities):
     """Gives one copy of a weapon other Steel Castle abilities: the enhanced one with the number `copy`, or a plain one."""
-    castle_fits(cat, weapon, abilities)
     with open(folder / 'data/.lock', 'a') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # the game holds it while it runs, and cannot start until this is done
@@ -492,6 +495,7 @@ def castle(folder, cat, weapon, copy, abilities):
             raise ValueError('there is no save yet')
         growth = save.get('exvius_equipment_growth') or {}
         grown = growth.setdefault('items', {}); save['exvius_equipment_growth'] = growth
+        castle_fits(cat, weapon, abilities, [str(a['id']) for a in grown.get(copy, {}).get('abilities', [])])
         if copy:
             if copy not in grown or str(grown[copy]['item_id']) != weapon:
                 raise ValueError('that copy is gone')
@@ -673,7 +677,10 @@ def both(f):
     if x.get('shift'):  # lists saved before both forms had gear name the Brave Shift form
         shift, u['master_id'] = {k: u[k] for k in ('equipment', 'abilities')}, int(FORMS[x['group'], x['nv'], False])
         u = dict(u, **suits(dict(u, **shift)))
-    u['shift'] = shift
+    u['shift'], known = dict(shift), CAT['castle']['abilities']
+    for x in (u, u['shift']):  # lists saved before the types of weapons counted
+        if x.get('castle'):
+            x['castle'] = [c and dict(c, abilities=[a for a in c['abilities'] if not (types := known.get(a, {}).get('types')) or CAT['gear'].get(str(c['item']), {}).get('type') in types]) for c in x['castle']]
     if not shifted(u):
         del u['shift']
     elif never and not any(shift['equipment'] + shift['abilities']):
@@ -1016,13 +1023,13 @@ if __name__ == '__main__':
             assert {x.split(':')[0] for x in saved['equipment'][5].split('~')[1].split(',')} == {'1'}  # abilities awakened, in the game's list only
             assert '~' not in (here / 'data/my-friends.json').read_text()
             crocodine = next(f['unit'] for f in good if f['display_name'] == 'PapaMeatBalls')  # was made in Brave Shift form
-            u['equipment'] = [303010900, 0, 0, 0, 0, 0]; u['castle'] = [{'item': 303010900, 'abilities': ['410240', '410040', '450920']}, {'item': 303010900, 'abilities': ['410240']}]
-            u['shift'] = {'equipment': [303010900, 0, 0, 0, 0, 0], 'abilities': [0] * 4, 'castle': [{'item': 303010900, 'abilities': ['450890']}]}
+            u['equipment'] = [303010900, 0, 0, 0, 0, 0]; u['castle'] = [{'item': 303010900, 'abilities': ['100080', '100020', '410040', '450870']}, {'item': 303010900, 'abilities': ['100080']}]  # HP +40% is for maces
+            u['shift'] = {'equipment': [303010900, 0, 0, 0, 0, 0], 'abilities': [0] * 4, 'castle': [{'item': 303010900, 'abilities': ['450870']}]}
             with_castle = check([two], CAT)['friends'][0]; bare_weapon = {k: v for k, v in with_castle['unit'].items() if k != 'castle'}
-            assert with_castle['unit']['castle'] == [u['castle'][0], None] and unpack(pack(with_castle))['unit']['castle'] == with_castle['unit']['castle']  # the left hand is empty
-            assert totals(with_castle['unit'], POWER)['stats'][0] > totals(bare_weapon, POWER)['stats'][0] and shifted(with_castle['unit'])['castle'][0]['abilities'] == ['450890']
+            assert with_castle['unit']['castle'] == [{'item': 303010900, 'abilities': ['100080', '100020', '450870']}, None] and unpack(pack(with_castle))['unit']['castle'] == with_castle['unit']['castle']  # the left hand is empty
+            assert totals(with_castle['unit'], POWER)['stats'][0] > totals(bare_weapon, POWER)['stats'][0] and shifted(with_castle['unit'])['castle'][0]['abilities'] == ['450870']
             sent = p.castled([pack(with_castle)])[0]['unit']['equipment']
-            assert sent[0] == p.CASTLE and '|1-%d@2-0' % (p.CASTLE + 1) in sent[5] and sent[5].endswith('^%d:303010900:24@410240:24@410040:24@450920,%d:303010900:24@450890' % (p.CASTLE, p.CASTLE + 1)), sent
+            assert sent[0] == p.CASTLE and '|1-%d@2-0' % (p.CASTLE + 1) in sent[5] and sent[5].endswith('^%d:303010900:24@100080:24@100020:24@450870,%d:303010900:24@450870' % (p.CASTLE, p.CASTLE + 1)), sent
             assert p.castled([pack(two)])[0] and [CAT['castle']['abilities'][i]['name'] for i in ('450870', '914715', '916043', '417030')] == ['HP/ATK +20%', 'ATK/MAG +15%, ATK/MAG +25% (TDW)', 'LB gauge +2 each turn', 'Auto-Regen Lv. 4']
             u.pop('castle'); u['shift'].pop('castle')
             assert crocodine['master_id'] == 344000407 and any(crocodine['shift']['equipment'])
@@ -1056,30 +1063,34 @@ if __name__ == '__main__':
             (state / 'campaign.json').write_text(json.dumps({**read_save(anna), 'mailbox': mails})); assert mailed(anna) == {**had, '21:' + sword: 3, '27:5': 1}
             put = lambda copy, abilities, weapon=sword: castle(anna, CAT, weapon, copy, abilities)
             assert owned(anna)['21:' + sword] == 3 and owned(anna)['22:504230132'] == 1 and copies(read_save(anna)) == {'grown': {}, 'plain': {sword: 3}}
-            assert put('', ['410240', '410240', '450870']) and put('', ['410215']) and put('1520000000', ['100080'])  # one ability may be there twice
+            assert put('', ['100080', '100080', '450870']) and put('', ['410215']) and put('1520000000', ['100080'])  # one ability may be there twice
             assert {n: x['abilities'] for n, x in copies(read_save(anna))['grown'].items()} == {'1520000000': ['100080'], '1520000001': ['410215']} and owned(anna)['21:' + sword] == 3
             special = next(a for a in CAT['castle']['only']['1100000596'])
-            for bad in (('5', ['410240']), ('1520000000', []), ('1520000000', ['410240'] * 4), ('1520000000', ['1']), ('1520000000', [special]), ('1520000000', ['410240'], '404000200')):
+            for bad in (('5', ['410240']), ('1520000000', []), ('1520000000', ['410240'] * 4), ('1520000000', ['1']), ('1520000000', [special]), ('1520000000', ['410240']), ('', ['450900']), ('1520000000', ['410240'], '404000200')):
                 try:
                     put(*bad)
                 except ValueError:
                     continue
                 raise AssertionError('accepted bad Steel Castle abilities: %r' % (bad,))
+            old = read_save(anna); old['exvius_equipment_growth']['items']['1520000000']['abilities'] = [{'kind': 24, 'id': '410240'}]; (state / 'campaign.json').write_text(json.dumps(old))
+            assert put('1520000000', ['410240', '100080']) and put('1520000000', ['100080'])  # one it won in the game may stay
+            types = {CAT['castle']['abilities'][i]['name']: CAT['castle']['abilities'][i]['types'] for i in ('450900', '410240', '450870', '916045', '914990')}
+            assert types == {'HP/DEF +20%': [], 'ATK +40%': ['8', '14'], 'HP/ATK +20%': ['2', '3', '4', '10', '16'], 'ATK/MAG +20%': ['13']} and CAT['castle']['abilities']['450900']['types'] == ['9'], types
             before = (state / 'campaign.json').read_text()
             with open(anna / 'data/.lock', 'a') as playing:
-                fcntl.flock(playing, fcntl.LOCK_EX); assert not put('1520000000', ['410240']) and (state / 'campaign.json').read_text() == before
-            assert put('', ['410240'])  # the last plain one, which a unit wears: it then wears the enhanced one, in every party
+                fcntl.flock(playing, fcntl.LOCK_EX); assert not put('1520000000', ['100080']) and (state / 'campaign.json').read_text() == before
+            assert put('', ['100080'])  # the last plain one, which a unit wears: it then wears the enhanced one, in every party
             now = read_save(anna)
             assert copies(now)['plain'] == {} and len(copies(now)['grown']) == owned(anna)['21:' + sword] == 3 and now['inventory']['equipment'] == []
             assert now['roster'][0]['equipment']['1'] == now['party']['decks'][0]['loadouts']['7']['equipment']['1'] == '1520000002'
             now['roster'] = [{'instance_id': i, 'master_id': '100000102', 'equipment': dict(gear), 'materia': []} for i in '789']; now['party']['decks'] = []; now['exvius_equipment_growth'] = {}
             (state / 'campaign.json').write_text(json.dumps(now))  # gear that units came with is not in the list
-            assert put('', ['410240']) and copies(read_save(anna))['plain'] == {sword: 2} and owned(anna)['21:' + sword] == 3
+            assert put('', ['100080']) and copies(read_save(anna))['plain'] == {sword: 2} and owned(anna)['21:' + sword] == 3
             bare = dict(gear, **{'1': '0'}); wear = lambda i: {j: {'equipment': dict(gear if i == j else bare), 'materia': []} for j in '789'}
             now['roster'] = [dict(u, equipment=dict(bare)) for u in now['roster']]; now['party']['decks'] = [{'id': 0, 'loadouts': wear('7')}, {'id': 1, 'loadouts': wear('8')}, {'id': 2, 'loadouts': None}]
             for n, want in ((2, sword), (1, '1520000000')):  # units in different parties share a copy: they keep a plain one while there is one
                 now['inventory']['equipment'] = [{'item_id': int(sword), 'count': n}]; (state / 'campaign.json').write_text(json.dumps(now))
-                assert owned(anna)['21:' + sword] == n and put('', ['410240']) and [d['loadouts'][i]['equipment']['1'] for d, i in zip(read_save(anna)['party']['decks'], '78')] == [want] * 2
+                assert owned(anna)['21:' + sword] == n and put('', ['100080']) and [d['loadouts'][i]['equipment']['1'] for d, i in zip(read_save(anna)['party']['decks'], '78')] == [want] * 2
             assert p.pin_fits(anna, '1234') is None
             p.set_pin(anna, '1234'); was = p.key(anna)
             assert p.pin_fits(anna, '1234') and not p.pin_fits(anna, '1235') and p.by_key(was) == 'Anna' and p.by_key('') is None and p.named(' anna') == 'Anna'

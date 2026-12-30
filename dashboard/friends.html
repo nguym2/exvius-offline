@@ -73,7 +73,8 @@ dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; 
 .has { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; } .has:empty { display: none; } .has > span { display: flex; align-items: center; gap: 5px; } .has img { height: 28px; }
 .detail { padding: 10px 14px; } .detail h2 { font-size: 17px; margin: 0 0 8px; } .detail:empty { visibility: hidden; }
 #about { overflow: auto; padding: 10px 16px 16px; } #about h3, .detail h3 { font-size: 13.5px; margin: 12px 0 2px; } #about h3 small, .detail h3 small { color: #b9d0f3; font-weight: 400; } #about p, .detail p { margin: 2px 0; color: #cfe0fb; } .hit { border-left: 3px solid #ffd95a; padding-left: 9px; }
-.kind { border-top: 1px solid #35558a; margin-top: 8px; } .kind summary { cursor: pointer; padding: 7px 0; } .kind > summary { font-weight: 600; } .kind > summary small { color: #b9d0f3; font-weight: 400; margin-left: 8px; } .kind details { margin-left: 14px; } .kind details[open] { padding-bottom: 8px; } .kind p { margin-left: 14px !important; }
+.kind { border-top: 1px solid #35558a; margin-top: 8px; } .kind summary { cursor: pointer; padding: 7px 0; } .kind > summary { font-weight: 600; } .kind > summary small { color: #b9d0f3; font-weight: 400; margin-left: 8px; } .kind details { margin-left: 14px; } .kind details[open] { padding-bottom: 8px; } .kind .points { margin-left: 14px; }
+.points { margin: 2px 0; padding-left: 18px; color: #cfe0fb; } .points li { margin: 4px 0; white-space: pre-line; } .points li::marker { color: #ffd95a; }
 [hidden] { display: none !important; }
 @media (max-width: 760px) { header { gap: 3px; padding: 5px 6px; } header .tab { padding: 0 9px; font-size: 12.5px; } body { grid-template: auto auto 1fr auto / 100%; } header, footer { grid-column: 1; } main { grid-row: 3; } footer { grid-row: 4; } nav { border: 0; } nav > div { grid-template-columns: repeat(2, 1fr); } nav select, nav input { grid-column: 1 / -1; } nav .btn { font-size: 12.5px; padding: 0; border-width: 8px; } nav .units { display: flex; } nav .units li { flex: 0 0 84px; } .top { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; } .stats { gap: 0 8px; } footer { padding: 6px; } footer .btn { border-width: 9px; padding: 0; font-size: 12.5px; } footer { gap: 4px; } #status:empty { display: none; } main { padding: 10px; } }
 @media (max-width: 1250px) { .search { grid-template-columns: 330px minmax(0, 1fr); } .detail { display: none; } }
@@ -167,6 +168,7 @@ const current = () => { const u = friends[at].unit; return bs && shifted(u) || u
 // The Steel Castle abilities of the weapon in a hand. They are kept with the id of that weapon, so another one there has none.
 const castleOf = (u, hand) => { const c = u.castle?.[hand]; return c && c.item && c.item == u.equipment[hand] ? c.abilities : [] }
 const setCastle = (u, both) => { u.castle = both.map((abilities, i) => abilities.length ? { item: u.equipment[i], abilities } : null) }
+const castleCan = (weapon, a) => { const c = cat.castle.abilities[a]; return !!c && (c.any || c.types.includes(cat.gear[weapon]?.type) || !!cat.castle.only[weapon]?.includes(a)) }
 const castleName = a => cat.castle.abilities[a]?.name || 'Ability ' + a
 const fitting = u => u.equipment.map(g => cat.gear[g] && canUse(u, cat.gear[g]) ? g : 0)
 const worn = new WeakMap() // what NV and NV+ wore, so that switching back and forth loses nothing
@@ -402,9 +404,9 @@ function showCopies(E, id, x) { // every copy of a weapon, each with its own abi
   if (!box.open) box.showModal()
 }
 function editCastle(id, title, now, button, keep) { // keep gets the chosen abilities, and a function that says why not
-  const box = $('castle'), picks = [...box.querySelectorAll('select')], all = Object.entries(cat.castle.abilities), only = cat.castle.only[id] || [], save = $('castlesave')
+  const box = $('castle'), picks = [...box.querySelectorAll('select')], all = Object.entries(cat.castle.abilities).filter(([a]) => castleCan(id, a) || now.includes(a)) /* what the copy has already may stay */, only = cat.castle.only[id] || [], save = $('castlesave')
   const group = (label, list) => list.length ? el('optgroup', { label }, ...list.map(([a, c]) => el('option', { value: a }, c.name + (c.text ? ` (${c.text.replace(/\s+/g, ' ')})` : '')))) : ''
-  picks.forEach((s, i) => { s.replaceChildren(el('option', { value: '' }, 'None'), group('Only this weapon', all.filter(([a]) => only.includes(a))), group('Rare', all.filter(([a, c], n) => c.any && c.rare && !only.includes(a) && (a == now[i] || !all.slice(0, n).some(([, o]) => o.any && o.name == c.name)))), group('Common', all.filter(([a, c]) => c.any && !c.rare && !only.includes(a)).sort((a, b) => a[1].name.localeCompare(b[1].name, 'en', { numeric: true })))); s.value = now[i] || '' })
+  picks.forEach((s, i) => { s.replaceChildren(el('option', { value: '' }, 'None'), group('Only this weapon', all.filter(([a]) => only.includes(a))), group('Rare', all.filter(([a, c], n) => c.rare && !only.includes(a) && (a == now[i] || !all.slice(0, n).some(([o, x]) => !only.includes(o) && x.name == c.name)))), group('Common', all.filter(([a, c]) => !c.rare && !only.includes(a)).sort((a, b) => a[1].name.localeCompare(b[1].name, 'en', { numeric: true })))); s.value = now[i] || '' })
   $('castletext').textContent = title; $('castlesays').textContent = ''; save.textContent = button; save.disabled = false; box.showModal()
   save.onclick = async () => {
     const says = t => $('castlesays').textContent = t; save.disabled = true
@@ -421,6 +423,7 @@ function saveCopy(id, copy, done) { // of a weapon the player owns
     $('castle').close(); await loadMine(); done(); say('Saved. You see it the next time you start the game.')
   }
 }
+const points = list => el('ul', { className: 'points' }, ...list.map(t => el('li', {}, t)))
 function getOne(key, name, tell) { // key() is what to mail to the signed-in player; tell shows the new count and returns it
   const b = el('button', { className: 'btn' }, 'Obtain')
   b.onclick = async () => { b.disabled = true; let wait = 1000
@@ -434,7 +437,7 @@ function getOne(key, name, tell) { // key() is what to mail to the signed-in pla
   return b
 }
 function showItem(E, id, x) {
-  const parts = E.about(id), lines = (title, list) => list.length ? [el('h3', {}, title), ...list.map(t => el('p', {}, t))] : []
+  const parts = E.about(id), lines = (title, list) => list.length ? [el('h3', {}, title), points(list)] : []
   const box = slot(x), key = kindOf(id) + id; box.style.maxWidth = '340px'; box.style.cursor = 'default'
   const has = el('p'), castle = el('div'), tell = () => { const n = mine.have[key] || 0; if (x.kind == '1') castle.replaceChildren(...castleCount(E, id, x).filter(Boolean)); has.textContent = `You have ${n.toLocaleString()}${inMail(mine.mail?.[key])}`; return n }; tell()
   info(x.name, [getOne(() => key, x.name, tell)], [box, has, castle, ...parts.flatMap((p, i) => [...lines(i ? 'It can also do this' : 'Effects', p.does), ...lines(i ? 'When' : 'Limits', p.limits)]), ...lines('Where it is from', parts[0]?.from || [])])
@@ -455,10 +458,10 @@ async function showUnit(E, x, own, query) {
   const add = el('button', { className: 'btn', onclick: () => { $('info').close(); view = 'friends'; const u = cat.units[x.id]; insert(friend(u.name, x.id)); if (x.shift) { bs = true; draw() } } }, 'Add as a friend')
   const has = el('p'), tell = () => { const all = myUnits(E, x.id); has.textContent = all.length ? 'You have ' + all.map(([u, n]) => `${n.toLocaleString()} (${rank(u)})`).join(', ') + inMail(all.reduce((n, [, , key]) => n + (mine.mail?.[key] || 0), 0)) : 'You do not have this unit'; return count(all) }; tell()
   const ranks = Object.entries(cat.units).filter(([id, r]) => r.first == cat.units[x.id].first && !r.shift && E.hasUnit(id)).sort(([, a], [, b]) => a.nv - b.nv || a.rarity - b.rarity)
-  const hit = s => any && s.match, fold = (s, ...title) => el('details', { className: hit(s) ? 'hit' : '' }, el('summary', {}, ...title), ...s.lines.map(t => el('p', {}, t)))
+  const hit = s => any && s.match, fold = (s, ...title) => el('details', { className: hit(s) ? 'hit' : '' }, el('summary', {}, ...title), points(s.lines))
   const skills = [['Limit burst', 'Limit Burst'], ['Ability', 'Abilities'], ['Magic', 'Magic'], ['Passive', 'Passives']].flatMap(([kind, title]) => {
     const some = list.filter(s => s.kind == kind), hits = some.filter(hit).length; if (!some.length) return []
-    if (kind == 'Limit burst') return some.map(s => { const d = fold(s, title, el('small', {}, s.name)); d.classList.add('kind'); return d })
+    if (kind == 'Limit burst') return some.map(s => { const d = fold(s, title, el('small', {}, s.name + (u.lb > 1 ? `, at max level (${u.lb})` : ''))); d.classList.add('kind'); return d })
     return el('details', { className: 'kind', open: hits > 0 }, el('summary', {}, title, el('small', {}, hits ? `${hits} of ${some.length} match` : some.length)), ...some.map(s => fold(s, s.name))) // those that match come first
   })
   const at = el('select', { 'aria-label': 'Rank to get' }, ...ranks.map(([id, r]) => el('option', { value: id }, rank(r)))); at.value = x.id
@@ -558,7 +561,7 @@ $('whose').onchange = async () => {
 // A build as text: the numbers in a fixed order, then the name. The whole build is in the link, so it works on any Mac that runs this.
 const FIELDS = ['master_id', 'level', 'lb_level', 'esper', 'esper_rarity', 'esper_level', 'vision_card']
 const encode = f => { const u = f.unit, s = u.shift || { equipment: [], abilities: [] }, n = (l, k) => Array.from({ length: k }, (_, i) => l[i] || ''); const c = [u, s].flatMap(x => [0, 1].map(i => castleOf(x, i).join('-'))), castle = c.some(Boolean); return [castle ? 2 : 1, f.rank, ...FIELDS.map(k => u[k] || ''), ...n(u.equipment, 6), ...n(u.abilities, 4), u.shift ? 1 : '', ...n(s.equipment, 6), ...n(s.abilities, 4), ...(castle ? [c.join('_')] : []), encodeURIComponent(f.display_name)].join('.') }
-const castleFits = (weapon, list) => list.filter(a => cat.castle.abilities[a]?.any || cat.castle.only[weapon]?.includes(a)).slice(0, 3)
+const castleFits = (weapon, list) => list.filter(a => castleCan(weapon, a)).slice(0, 3)
 function decode(text) { // from a link or its last part; throws if it is no build
   const p = text.trim().replace(/^.*#b=/s, '').split('.'), n = p.slice(0, 30).map(Number), known = (list, all) => list.map(i => all[i] ? i : 0)
   let name; try { name = decodeURIComponent(p.slice(29 + n[0]).join('.')).slice(0, 40) } catch {}

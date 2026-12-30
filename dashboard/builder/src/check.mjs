@@ -26,10 +26,18 @@ const taivas = await E.unit('100042407', true);
 assert(E.goals(taivas).some((g) => g.label.startsWith('Lyskilde Raseri')) && E.casts(taivas, 'MULTICAST_1288030').times === 4 && E.usualGoal(taivas) === 'physicalDamage');
 const base2 = (await E.findUnits(ask({ base: ['2'] }))).map((u) => u.id);
 assert(base2.includes('100000106') && base2.includes('100000206') && !base2.some((id) => /^80/.test(id))); // not the story's copies
-const castle = { abilities: { 1: { any: true, adds: { 'atk%': 40 } }, 2: { any: true, adds: { 'mag%': 40 } }, 3: { any: true, adds: { 'atk%': 20 } }, 4: { any: false, adds: { 'atk%': 30, dualWielding: { atk: 50 } } } }, only: { 303010900: ['4'] } };
+const castle = { abilities: { 1: { any: true, adds: { 'atk%': 40 } }, 2: { any: true, adds: { 'mag%': 40 } }, 3: { any: true, adds: { 'atk%': 20 } }, 4: { any: false, adds: { 'atk%': 30, dualWielding: { atk: 50 } } }, 5: { any: false, types: ['9'], adds: { 'atk%': 60 } } }, only: { 303010900: ['4'] } };
 const plain = E.prepare(taivas, { goal: 'physicalDamage' }), rich = E.prepare(taivas, { goal: 'physicalDamage', castle });
-assert.deepEqual([rich.enhance({ id: '303010900' }), rich.enhance({ id: '1' }), plain.enhance({ id: '1' })], [[4, 1, 3], [1, 3], []]); // the best for ATK, its own ability first
+assert.deepEqual([rich.enhance({ id: '303010900' }), rich.enhance({ id: '1', type: 'sword' }), rich.enhance({ id: '2', type: 'hammer' }), plain.enhance({ id: '1' })], [[4, 1, 3], [1, 3], [5, 1, 3], []]); // the best for ATK, its own ability first
 assert.deepEqual(E.fromText(text.replace('ATK+90', 'ATK+90 (IW :ATK +40%, ATK +15%, Seal of Life and Power Lv. 4)'))[0].castle, [['410240', '410215', '450870'], []]);
+const words = (desc, effect) => E.inWords({ desc, effect });
+assert.equal(words('Remove effects 27, 28, 29, 30, 32, 33 and 34 from caster'), 'Remove the fire, ice, lightning, water, earth, light and dark element added to physical attacks from caster'); // Tempest Spear
+assert.equal(words('Remove effects 27, 28, 29, 30, 31, 32, 33 and 34 from all allies'), 'Remove any element added to physical attacks from all allies');
+assert.equal(words('Remove effects 5, 6, 7, 8 and 36 from one ally'), 'Remove reductions to ATK, DEF, MAG and SPR, and another status effect from one ally');
+assert.equal(words('Restore 1 use of Safeguard skills [(918720) / +1 (918721)] to caster'), 'Restore 1 use of Safeguard skills to caster');
+assert.equal(words('Increase LB modifier of skill effect types 21, 70 and 1016 by 10x to all allies'), 'Increase damage modifier of certain LBs by 10x to all allies');
+for (const u of anyone) for (const s of await E.skillsOf(u.site, ask())) for (const t of s.lines) assert(!/effects? \d|effect types? |Unknown (active|passive)|unknown damage|\(\d{5,}\)|undefined|NaN/.test(t), `${u.name}: ${t}`);
+assert.equal(E.about('302014200')[0].does.filter((t) => /Guide to the Light/.test(t) && !/\d{5}/.test(t)).length, 1);
 assert((await E.unit('100000102')) && (await E.unit('100000106')) && (await E.unit('5')) === null);
 console.log('ok:', all.length, 'great swords,', anyone.length, 'units,', breaks.length, 'with a strong ATK break');
 if (none.length) console.log('no unit has:', none.join(', '));

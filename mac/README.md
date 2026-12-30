@@ -106,7 +106,8 @@ The screen shows the stats, resistances and killers of the chosen form, before b
 gear, abilities and vision card, added up like the client does (`BattleUnit::getTotalAtk`, `getTotalElementResist` and their
 neighbours), so they match the game. As in the game, a friend's esper adds nothing.
 
-Under each weapon is a button for its Steel Castle abilities, up to three, shown by what they do (ATK/MAG +35%). They count in the stats and in the game.
+Under each weapon is a button for its Steel Castle abilities, up to three, shown by what they do (ATK/MAG +35%). The page offers
+only what the enhancement events allowed on that type of weapon (ATK/MAG +35% on bows), though the game's own permanent castle is less strict. They count in the stats and in the game.
 
 The game's built-in rules have no place for a second set of gear, an EX level or Steel Castle abilities. `friends.py` and `players.py` append them to the last gear and
 ability slot in `friends.json`, where `friend_field` in `java.h` and the client pick them up.
