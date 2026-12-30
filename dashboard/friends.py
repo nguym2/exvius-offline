@@ -317,8 +317,9 @@ def tickets(icon):
                 yield ('20' if x['kind'] == 'item' else '23'), str(x['item_id']), bool(x.get('is_coin'))
             for kind, item in groups.get(str(x.get('ticket_group_id')), []):
                 yield kind, item, False
-        for v in x.values() if isinstance(x, dict) else x if isinstance(x, list) else []:
-            yield from costs(v)
+        for v in x.values() if isinstance(x, dict) else x:
+            if isinstance(v, (dict, list)):  # the lists of units are long, and hold only numbers
+                yield from costs(v)
     for part in ('authored', 'catalogue', 'community', 'named', 'raid', 'standard'):
         with open(os.path.join(MAC, 'assets/rules/gacha_%s.json' % part), encoding='utf-8') as f:
             for banner in json.load(f)['banners']:
@@ -572,7 +573,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if len(body) > 100000 and kind != 'image/png':
             body = gzip.compress(body, 5); self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'private, max-age=86400' if kind == 'image/png' or self.path.startswith('/builder/') else 'no-store')
+        self.send_header('Cache-Control', 'private, max-age=2592000' if kind == 'image/png' or self.path.startswith('/builder/') else 'no-store')
         self.end_headers()
         self.wfile.write(body)
 
