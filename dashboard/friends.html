@@ -140,6 +140,9 @@ function fill(ul, list, make, step = 60) {
   ul.replaceChildren(list.length ? '' : el('li', {}, 'Nothing found')); ul.scrollTop = 0; next()
 }
 const jpOn = () => localStorage.jp == 1 // one choice for the whole page: also show and use what only the Japanese version has
+// Some units got NV+ in Japan only: without Include JP this gives their NV form instead.
+const reached = id => { const u = cat.units[id], nv = u?.nv == 2 && u.jp && !jpOn() && form(u, 1, u.shift); return nv && !cat.units[nv].jp ? nv : id }
+const plusOf = u => { const id = form(u, 2, false); return id && reached(id) == id }
 const jpBox = then => { const i = el('input', { type: 'checkbox', checked: jpOn() }); i.onchange = () => { localStorage.jp = +i.checked; then?.() }; return el('label', {}, i, ' Include JP') }
 function pick(title, all, make, filters, sorts, empty, done) {
   $('what').textContent = title; $('q').value = ''; chosen = done; $('none').hidden = !empty
@@ -163,7 +166,7 @@ const unitBox = (u, id) => {
 
 function pickUnit() {
   // One entry for each unit: its Brave Shift form is a switch on the unit screen, and NV+ stands in for NV where there is one.
-  const once = u => !u.shift && (!u.nv || u.nv == ($('plus').checked && form(u, 2, false) ? 2 : 1))
+  const once = u => !u.shift && (!u.nv || u.nv == ($('plus').checked && plusOf(u) ? 2 : 1))
   pick('Select Units', Object.entries(cat.units).reverse().sort((a, b) => b[1].order - a[1].order), unitBox, [['All ranks', once], ['Neo Vision', u => u.nv && once(u)], ...[7, 6, 5, 4, 3, 2, 1].map(r => [r + '★', u => !u.nv && !u.shift && u.rarity == r])], [['Newest', u => u.order], ['Oldest', u => -(u.order || 1e9)], ['Highest rank', u => u.level], ['HP', u => u.stats[0][1]], ['ATK', u => u.stats[2][1]], ['MAG', u => u.stats[4][1]], ['DEF', u => u.stats[3][1]], ['SPR', u => u.stats[5][1]]], false, id => {
     const u = friends[at].unit, x = cat.units[id]; Object.assign(u, { master_id: +id, level: x.level, lb_level: Math.max(1, x.lb) }); delete u.shift; left.delete(friends[at]); bs = false
     u.equipment = fitting(u) // gear the new unit cannot use is taken off
@@ -245,7 +248,7 @@ function drawFriend() {
   const base = x?.shift && cat.units[form(x, x.nv, false)]
   $('main').replaceChildren(el('form', { className: 'screen', onsubmit: e => e.preventDefault() },
     el('div', { className: 'title' }, el('span', {}, el('i', {}, x ? rank(x) + (base ? ', Brave Shift' + (base.name == x.name ? '' : ' of ' + base.name) : '') : 'New friend'), el('b', {}, x?.name || 'No unit yet'))),
-    el('div', { className: 'body' }, el('div', {}, el('div', { className: 'top' }, el('div', { className: 'who' }, big, x?.nv && el('div', { className: 'forms' }, ...[toggle('NV+', x.nv == 2, form(x, 3 - x.nv, false), () => change(3 - x.nv)), toggle('Brave Shift', x.shift, form(x, x.nv, !x.shift), () => { bs = !bs; draw() }, 'shift')].filter(Boolean)), el('button', { className: 'btn', onclick: pickUnit }, choose)), el('div', {},
+    el('div', { className: 'body' }, el('div', {}, el('div', { className: 'top' }, el('div', { className: 'who' }, big, x?.nv && el('div', { className: 'forms' }, ...[toggle('NV+', x.nv == 2, x.nv == 2 ? form(x, 1, false) : plusOf(x), () => change(3 - x.nv)), toggle('Brave Shift', x.shift, form(x, x.nv, !x.shift), () => { bs = !bs; draw() }, 'shift')].filter(Boolean)), el('button', { className: 'btn', onclick: pickUnit }, choose)), el('div', {},
       el('div', { className: 'fields' }, el('label', { style: 'grid-column: 1 / -1' }, 'Friend name', name), ...(x ? [number('Level', u.level, 1, x.level, v => u.level = v), number('Limit burst', u.lb_level, 1, Math.max(1, x.lb), v => u.lb_level = v), number('Rank', f.rank, 1, 200, v => f.rank = v)] : [])),
       ...(x ? [el('div', { className: 'stats', id: 'stats' }), el('div', { className: 'note' }, 'With abilities and EX awakening, before battle. A friend\'s esper adds nothing.'), el('div', { className: 'types' }, ...Object.keys(TYPE).map(t => typeIcon(t, x.types.includes(t) ? '' : 'no')))] : []))),
     ...(x ? [el('div', { className: 'warn', id: 'warn', role: 'alert', hidden: true }), autoPanel(f, v), el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Unit' }, ...Object.keys(parts).map(p => el('button', { className: 'tab', role: 'tab', 'aria-selected': p == part, onclick: () => { part = p; draw() } }, p))), el('div', { className: 'slots' }, ...parts[part]())] : [])), x && el('div', { className: 'power', id: 'power' }))))
@@ -268,7 +271,7 @@ function autoPanel(f, v) {
   const goal = el('select', { 'aria-label': 'Auto build for' }, el('option', {}, 'Loading goals…')), go = el('button', { className: 'btn', disabled: true }, 'Auto build'), casts = el('span', { style: 'display: contents' })
   const { card, esper } = shared(f, v.master_id), kept = [cat.cards[card]?.name, esper].filter(Boolean)
   const castle = el('input', { type: 'checkbox', checked: castleOn(), onchange: () => { localStorage.castle = +castle.checked } })
-  box.append('For', goal, casts, el('label', {}, castle, ' Steel Castle'), jpBox(), go, ...(kept.length ? [el('span', { className: 'note', style: 'flex: 1 0 100%' }, `Keeps ${kept.join(' and ')}, which the other form uses too`)] : []))
+  box.append('For', goal, casts, el('label', {}, castle, ' Steel Castle'), jpBox(draw), go, ...(kept.length ? [el('span', { className: 'note', style: 'flex: 1 0 100%' }, `Keeps ${kept.join(' and ')}, which the other form uses too`)] : []))
   ;(async () => {
     const E = await builder(), u = await loadForm(E, f, v.master_id); if (!box.isConnected) return
     if (!u) return box.replaceChildren('Auto build does not know this unit.')
@@ -459,7 +462,7 @@ const unitsPage = () => searchPage('Unit search', 'Find a unit by what it can do
   const rows = Object.fromEntries(E.unitPanels.flatMap(p => p.rows.map(r => [r.key, { icon: r.icon, title: p.title, names: Object.fromEntries(r.values) }]))), own = x => { const u = cat.units[x.id]; return x.shift && form(u, u.nv, true) || x.id }
   return {
     owned: x => myUnits(E, x.id).length, panels: E.unitPanels,
-    find: async query => { const list = (await E.findUnits(query)).filter(x => cat.units[x.id]) /* some are not in this game */; if (!list.some(x => x.has.length)) list.sort((a, b) => cat.units[b.id].order - cat.units[a.id].order); return list },
+    find: async query => { const list = (await E.findUnits(query)).filter(x => cat.units[x.id]) /* some are not in this game */.map(x => ({ ...x, id: reached(x.id) })); if (!list.some(x => x.has.length)) list.sort((a, b) => cat.units[b.id].order - cat.units[a.id].order); return list },
     make: x => { const u = cat.units[x.id]; return el('button', { className: 'found' }, sprite(own(x), 'small'), el('span', {}, el('b', {}, cat.units[own(x)].name), el('small', {}, rank(u), x.shift && el('span', { className: 'bs', role: 'img', 'aria-label': 'Brave Shift' }), ...x.roles.map(r => { const i = symbol('role', r); i.title = i.alt = rows.roles.names[r]; return i }), myUnits(E, x.id).length > 0 && badge(count(myUnits(E, x.id))))),
       el('span', { className: 'has' }, ...x.has.map(h => { const r = rows[h.key], n = `${r.title}: ${r.names[h.value]}`; return el('span', { title: n }, r.icon && symbol(r.icon, h.value), el('b', { 'aria-label': `${n} ${h.amount}%` }, h.amount + '%'), el('small', {}, h.where)) }))) },
     open: (x, query) => showUnit(E, x, own(x), query)
@@ -469,7 +472,7 @@ async function showUnit(E, x, own, query) {
   const list = await E.skillsOf(x.site, query), any = query.text || Object.keys(query.on).some(k => query.on[k].length && !ABOUT.includes(k)), u = cat.units[own]
   const add = el('button', { className: 'btn', onclick: () => { $('info').close(); view = 'friends'; const u = cat.units[x.id]; insert(friend(u.name, x.id)); if (x.shift) { bs = true; draw() } } }, 'Add as a friend')
   const has = el('p'), tell = () => { const all = myUnits(E, x.id); has.textContent = all.length ? 'You have ' + all.map(([u, n]) => `${n.toLocaleString()} (${rank(u)})`).join(', ') + inMail(all.reduce((n, [, , key]) => n + (mine.mail?.[key] || 0), 0)) : 'You do not have this unit'; return count(all) }; tell()
-  const ranks = Object.entries(cat.units).filter(([id, r]) => r.first == cat.units[x.id].first && !r.shift && E.hasUnit(id)).sort(([, a], [, b]) => a.nv - b.nv || a.rarity - b.rarity)
+  const ranks = Object.entries(cat.units).filter(([id, r]) => r.first == cat.units[x.id].first && !r.shift && E.hasUnit(id) && reached(id) == id).sort(([, a], [, b]) => a.nv - b.nv || a.rarity - b.rarity)
   const hit = s => any && s.match, fold = (s, ...title) => el('details', { className: hit(s) ? 'hit' : '' }, el('summary', {}, ...title), points(s.lines))
   const skills = [['Limit burst', 'Limit Burst'], ['Ability', 'Abilities'], ['Magic', 'Magic'], ['Passive', 'Passives']].flatMap(([kind, title]) => {
     const some = list.filter(s => s.kind == kind), hits = some.filter(hit).length; if (!some.length) return []
@@ -652,7 +655,7 @@ async function drawQr(link) {
 async function fromText(text) {
   if (/#b=|^\s*[12]\.\d+\./.test(text)) return decode(text)
   if (!text.trim()) throw new Error('paste a link or a text first.')
-  const E = await builder(), list = E.fromText(text), id = list[0].unit, f = { ...friend(cat.units[id].name, id), friend_id: 0, missing: list.flatMap(b => b.missing) }
+  const E = await builder(), list = E.fromText(text), id = list[0].unit, f = { ...friend(cat.units[id].name, reached(id)), friend_id: 0, missing: list.flatMap(b => b.missing) }
   const has = (all, i) => !i || all[i] ? i || 0 : (f.missing.push(all == cat.gear ? 'a piece of equipment' : 'an ability'), 0)
   for (const b of list.filter(b => b.unit == id)) {
     const worn = { equipment: b.equipment.map(i => has(cat.gear, i)), abilities: b.abilities.map(i => has(cat.abilities, i)) }; setCastle(worn, b.castle.map((list, i) => castleFits(worn.equipment[i], list)))

@@ -99,8 +99,8 @@ becomes Weltall-2. Each form has its own gear and abilities, as in the game; lev
 only one form has gear, the page warns you after **Auto build** and before saving: **Copy** (without what the other form cannot
 wear), **Auto build**, **Customize**, or **Skip** to leave it empty. The friend starts a battle in the normal form
 and can Brave Shift there. Neo Vision friends you save are fully EX awakened, which shifting needs. In the unit list, **NV+** (on)
-picks which version you get and **Show JP** (off) adds units and cards that were only released in Japan.
-**Newest** and **Oldest** follow the Global release order, and **Show JP** the regions, of the Exvius Wiki's unit lists (`unit_list.json`).
+picks which version you get and **Include JP** (off) adds units and cards that were only released in Japan, and NV+ for the 35 units that got it only there.
+**Newest** and **Oldest** follow the Global release order, and **Include JP** the regions, of the Exvius Wiki's unit lists (`unit_list.json`).
 
 The screen shows the stats, resistances and killers of the chosen form, before battle. They count the unit, EX awakening,
 gear, abilities and vision card, added up like the client does (`BattleUnit::getTotalAtk`, `getTotalElementResist` and their
@@ -134,7 +134,7 @@ giving up a quest keeps them. In the game they have no FRIEND label, and **Frien
 (they stay while you have no other friend). They come from `dashboard/random_friends.json` and are kept in `data/random-friends.json`.
 
 **10 random friends** adds ten
-Global Neo Vision units that are not in the list yet, each with strong gear for its role in both forms. If something is wrong with
+Global Neo Vision units that are not in the list yet, each with strong gear for its role in both forms and Steel Castle abilities on its weapons. If something is wrong with
 the list, the game keeps the last good one and `last-run.log` says why.
 
 **Auto build** on a unit fills equipment, abilities, vision card and esper of the form on screen with the best build for a goal:

@@ -275,6 +275,9 @@ def releases(units, group):
     return {i: order.get(unit, 0) for i, unit in same.items()}, {i for i, unit in same.items() if unit in japan and unit not in place}
 
 
+JAPAN_PEARLS = '20:36000', '20:8820', '20:88299'  # each for a few units, to raise them from NV to NV+; Global had the plain Azure Pearl alone
+
+
 def catalogue():
     """What the page needs, and what totals() needs."""
     passive, unit_rows, rules, learned = skills(), mst('UNIT'), {r['Nd1B6ioG']: r['Pzn5h0Ga'] for r in mst('RULE')}, learning()
@@ -288,8 +291,9 @@ def catalogue():
     icon = lambda r: icons.get(r['0HUPxDf1'], '')
     both = lambda r, keys: [[int(n) for n in r[k].split(',')[:2]] for k in keys]  # a unit's stats at level 1 and at its top level
     order, japan = releases(unit_rows, group)
+    raised = {group(by_id[r['3HriTp6B']]) for r in mst('UNIT_CLASS_UP') if any(x.startswith(JAPAN_PEARLS) for x in r['KCk8u0am'].split(','))}  # got NV+ in Japan only
     return {
-        'units': {r['3HriTp6B']: {'name': units[r['3HriTp6B']], 'rarity': int(r['9fW0TePj']), 'level': int(r['aU3o2D4t']), 'shift': r['I3SKJ4q0'] == '1', 'nv': int(r['5Mgpv8hJ']), 'group': group(r), 'first': by_id.get(r['JPW8Vs40'], r)['woghJa61'], 'jp': r['3HriTp6B'] in japan, 'order': order[r['3HriTp6B']],
+        'units': {r['3HriTp6B']: {'name': units[r['3HriTp6B']], 'rarity': int(r['9fW0TePj']), 'level': int(r['aU3o2D4t']), 'shift': r['I3SKJ4q0'] == '1', 'nv': int(r['5Mgpv8hJ']), 'group': group(r), 'first': by_id.get(r['JPW8Vs40'], r)['woghJa61'], 'jp': r['3HriTp6B'] in japan or r['5Mgpv8hJ'] == '2' and group(r) in raised, 'order': order[r['3HriTp6B']],
                                   'lb': min(int(r['ENwn42DV'] or 0), lb[r['PR2HIc71']]), 'types': r['yY7U9TsP'].split(','), 'stats': both(r, UNIT_STATS),
                                   'dual': alone.get(r['3HriTp6B'], [])} for r in unit_rows},
         'gear': {r['J1YX9kmM']: {'name': gear[r['J1YX9kmM']], 'kind': r['znGsI4f8'], 'type': r['8DZGF4Nn'], 'text': gear_text.get(r['J1YX9kmM'], ''), 'icon': icon(r),
@@ -444,8 +448,8 @@ def materials(icon, japan):
             for x in r['KCk8u0am'].split(','):
                 takers.setdefault(x.rpartition(':')[0], set()).add(r[unit])
     for key, x in out.items():
-        # only units of the Japanese version take it, or it is a pearl of one boss: Global raised units to NV+ with the plain Azure Pearl alone
-        x['jp'] = not {'esper', 'ability'} & set(x['for']) and takers[key] <= japan or key.startswith(('20:36000', '20:8820', '20:88299'))
+        # only units of the Japanese version take it, or it is one of JAPAN_PEARLS
+        x['jp'] = not {'esper', 'ability'} & set(x['for']) and takers[key] <= japan or key.startswith(JAPAN_PEARLS)
         if len(takers.get(key, ())) <= 12:
             x['units'] = sorted(takers.get(key, ()))
     for i in (*RARE, *(i for i in items if names.get(i, '').startswith('Obnixus Drop'))):
@@ -936,6 +940,9 @@ if __name__ == '__main__':
         for n in range(0, len(ready), 200):  # every random friend may wear what it has, in both forms, and nothing is taken off
             assert check(ready[n:n + 200], CAT)['friends'] == ready[n:n + 200]
         assert all(json.dumps(READY[u['master_id']]) == json.dumps(POWER['units'][str(u['master_id'])]['ex']) for u in RANDOM['units'])
+        for u in RANDOM['units']:
+            holds = lambda x: sum(CAT['gear'].get(str(g), {}).get('kind') == '1' for g in x['equipment'][:2])
+            assert not CAT['units'][str(u['master_id'])]['jp'] and all(sum(map(bool, x.get('castle') or [])) == holds(x) for x in (u, *([u['shift']] if 'shift' in u else [])))  # Steel Castle abilities on every weapon
         for u in RANDOM['units']:  # players.py takes units with the same number up to its last two digits for the same one
             unit = CAT['units'][str(u['master_id'])]
             assert all((x['name'] == unit['name'] or x['group'] == unit['group']) if int(k) // 100 == u['master_id'] // 100 else x['group'] != unit['group'] for k, x in CAT['units'].items())
@@ -996,7 +1003,8 @@ if __name__ == '__main__':
         assert late == sorted(set(late)) and late[-1] == max(u['order'] for u in CAT['units'].values())
         order = [CAT['units'][i]['order'] for i in ('700000002', '100000102', '213000105', '331000105', '100014905', '100000117', '331001707', '100045107', '401016707')]
         assert order == sorted(set(order)) and order[0] == 0 and all(u['order'] for u in CAT['units'].values() if u['nv'])
-        jp = {u['name'] for u in CAT['units'].values() if u['jp']}
+        jp = {u['name'] for u in CAT['units'].values() if u['jp'] and u['nv'] < 2}
+        assert [CAT['units'][i]['jp'] for i in ('100035907', '100035927', '100045027')] == [False, True, False]  # Taivas got NV+ in Japan only, Hero Resurrected Taivas everywhere
         assert {'Power Beyond God Fei', 'Richt (JP)', 'Duran JP', 'Reberta', 'Hunter Rain', 'Black Flame Hyoh', 'Scar'} <= jp and not {'Slayer of God Fei', 'Weltall-2', 'Richt', 'Duran', 'Eithne', 'Lightning', 'Ninja Master Hawkeye'} & jp
         missing = {x['icon'] for k in ('gear', 'abilities', 'cards', 'espers', 'tickets', 'materials') for x in CAT[k].values()} | {'unit_ills_%s.png' % u for u in CAT['units']}
         missing -= set(ART)
