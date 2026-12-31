@@ -855,12 +855,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 answer = {'friends': save(sent['who'], list(sent['friends']), set(sent['known'])) if self.path == '/save' else load(sent['who'])}
             elif self.path == '/add':
                 save(target(sent['who']), [dict(sent['friend'], friend_id=0)])
-            elif self.path == '/visitors':
-                folder = p.players()[me]
-                with p.locked():
-                    if 'on' in sent:
-                        p.show_visitors(folder, sent['on'] is True)
-                    answer = {'on': p.visitors(folder)['on']}
             elif self.path == '/unit':
                 answer = {'totals': totals(sent, POWER), 'problem': '', 'fits': suits(sent)}
                 try:
@@ -1047,8 +1041,6 @@ if __name__ == '__main__':
                 assert Counter(i % 10 for i in ids) == dict.fromkeys(range(1, 6), 10) and len(units) == len({f['display_name'] for f in now}) == 50 and not units & (mine | (last or set())) and not ids & seen
                 assert check(now, CAT); seen |= ids
             p.publish(anna); assert set(everything(anna)) == ids | {p.EVERYONE}
-            p.show_visitors(anna, False); assert everything(anna) == [p.EVERYONE] and p.new_visitors(anna)['friends'] == p.visitors(anna)['friends']
-            p.show_visitors(anna, True); assert set(everything(anna)) == ids | {p.EVERYONE}
             was = p.visitors(anna)['friends'][7]; p.new_visitors(anna)  # a friend request, asked after the quest, and twice
             for _ in range(2):
                 p.befriend(anna, str(was['friend_id'])); p.publish(anna)

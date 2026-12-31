@@ -161,15 +161,13 @@ def friends_of(folder):
 
 
 def visitors(folder):
-    """The random friends of a player: whether the game shows them, how many there have been, and those of now."""
+    """The random friends of a player: how many there have been, and those of now."""
     return read(folder / 'data/random-friends.json', None) or new_visitors(folder)
 
 
 def new_visitors(folder):
     """Ten other random friends for each tab, none of them a unit the player has as a friend or just had here."""
-    had = read(folder / 'data/random-friends.json', {'on': True, 'count': 0, 'friends': []})
-    if not had['on']:
-        return had
+    had = read(folder / 'data/random-friends.json', {'count': 0, 'friends': []})
     pool, before = read(POOL, None), friends_of(folder) + had['friends']
     known, names = {f['unit']['master_id'] // 100 for f in before}, {f['display_name'] for f in before}  # // 100: the same unit, whatever its form
     units = [u for u in pool['units'] if u['master_id'] // 100 not in known]
@@ -180,7 +178,7 @@ def new_visitors(folder):
     for n, (u, name) in enumerate(zip(units, names)):  # always new ids: the client keeps the vision card of an id it has seen
         now.append(pack({'display_name': name, 'friend_id': VISITORS + (had['count'] + n) % 1000000 * 10 + n % 5 + 1, 'rank': random.randint(150, 200),
                          'unit': {k: v for k, v in u.items() if k != 'ex'}}, u['ex']))
-    had = {'on': True, 'count': had['count'] + CROWD, 'friends': now, 'last': had['friends']}
+    had = {'count': had['count'] + CROWD, 'friends': now, 'last': had['friends']}
     write(folder / 'data/random-friends.json', json.dumps(had, ensure_ascii=False, indent=1))
     return had
 
@@ -256,19 +254,13 @@ def awake(friends):
     return out
 
 
-def show_visitors(folder, on):
-    write(folder / 'data/random-friends.json', json.dumps(dict(visitors(folder), on=on), ensure_ascii=False, indent=1))
-    publish(folder)
-
-
 def publish(folder):
     """Makes the list the game reads: the player's own friends, everyone's, and the random ones. A running game picks it up."""
-    found, seen, more = [], set(), visitors(folder)
+    found, seen = [], set()
     for f in friends_of(folder):
         if f['friend_id'] not in seen:
             seen.add(f['friend_id']); found.append(f)
-    if more['on'] or not found:  # the companion screen is never empty
-        found += more['friends']
+    found += visitors(folder)['friends']
     text, f = json.dumps({'friends': awake(castled(found))}, ensure_ascii=False, indent=1), folder / 'data/friends.json'
     if not f.exists() or f.read_text(encoding='utf-8') != text:
         write(f, text)

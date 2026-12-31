@@ -95,7 +95,7 @@ dialog.small { width: min(420px, 94vw); height: fit-content; max-height: 94dvh; 
 @media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <header><button class="tab" role="tab" id="t-friends">Friends</button><button class="tab" role="tab" id="t-units">Unit search</button><button class="tab" role="tab" id="t-items">Encyclopedia</button><button class="tab" role="tab" id="t-topup">Lapis &amp; items</button><button class="tab" id="play" hidden style="margin-left: auto; position: sticky; right: 0; background-color: #020a2c; box-shadow: 0 0 6px 4px #020a2c">Game</button></header>
-<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="random" class="btn">10 random friends</button><button id="import" class="btn">Import a build</button><label id="freshbox"><input type="checkbox" id="fresh"> Random friends in the game</label><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
+<nav id="side"><div><select id="whose" aria-label="Which list"></select><button id="add" class="btn">Add a friend</button><button id="random" class="btn">10 random friends</button><button id="import" class="btn">Import a build</button><input id="find" type="search" placeholder="Search friends or units" aria-label="Search friends or units"></div><ul id="list" class="units"></ul></nav>
 <main id="main"></main>
 <footer><span id="status" role="status">Loading…</span><span id="tools" hidden><button id="top" class="btn">To top</button> <button id="share" class="btn">Share</button> <button id="copy" class="btn">Duplicate</button> <button id="remove" class="btn red">Remove</button></span><button id="review" class="btn" hidden>Review</button><button id="save" class="btn">Save</button></footer>
 <dialog id="picker" aria-labelledby="what"><div class="bar"><b id="what"></b><input id="q" type="search" placeholder="Search by name or effect" aria-label="Search"><select id="kind" aria-label="Type"></select><select id="sort" aria-label="Order"></select><label id="plusbox"><input type="checkbox" id="plus" checked> NV+</label><label id="jpbox"><input type="checkbox" id="jp"> Include JP</label><button id="none" class="btn red">Leave empty</button><button id="close" class="btn">Close</button></div><ul id="found"></ul></dialog>
@@ -583,7 +583,6 @@ for (const v of ['friends', 'units', 'items']) $('t-' + v).onclick = () => { vie
 $('t-topup').onclick = async () => { const n = await refresh(); view = 'topup'; draw(); if (n && !Object.keys(wanted).length) say(`A top-up is waiting for ${gift}. In the game, open the mail from the home screen.`) }
 function insert(f) { let id = 910000001; while (friends.some(x => x.friend_id == id)) id++; f.friend_id = id; friends.unshift(f); at = 0; shown = bs = undefined; $('find').value = ''; draw(); changed(); $('list').scrollTop = 0; $('main').querySelector('input').select() }
 $('add').onclick = () => insert(friend('My friend', 0))
-$('fresh').onchange = () => call('visitors', { on: $('fresh').checked }).then(() => say($('fresh').checked ? 'Random friends are shown in the game' : 'Random friends are no longer shown in the game'), e => { $('fresh').checked = !$('fresh').checked; say(e.message, true) })
 $('random').onclick = () => { // units that are not in the list yet, each with its best gear (random_friends.json)
   const group = u => cat.units[u.master_id]?.group, units = new Set(friends.map(f => group(f.unit))), names = new Set(friends.map(f => f.display_name)), any = list => list[Math.floor(Math.random() * list.length)]
   let n = 0; for (; n < 10 && friends.length < 200; n++) {
@@ -689,6 +688,6 @@ async function cut(frames) { // the game keeps its buttons on big sheets: cut ou
   cat = await call('data'); gift = cat.me; forms = {}; for (const [id, u] of Object.entries(cat.units)) if (u.nv) forms[[u.group, u.nv, u.shift]] = id
   for (const u of Object.values(cat.units)) if (!u.shift) u.text = cat.units[form(u, u.nv, true)]?.name // so that searching for Weltall-2 finds Fei
   $('play').hidden = location.pathname == '/'; $('whose').replaceChildren(...cat.lists.map(n => el('option', { value: n }, listName(n))))
-  await cut(cat.frames); await open(cat.me); $('fresh').checked = (await call('visitors', {})).on; say(''); scanned()
+  await cut(cat.frames); await open(cat.me); say(''); scanned()
 })().catch(e => say('Could not load: ' + e.message, true))
 </script></html>
