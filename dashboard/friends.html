@@ -502,11 +502,13 @@ const SECTIONS = { // each tab, and the parts its items fall in: the first that 
   Enhancements: [['Forticites', t => /Forticite/.test(t.name)], ['Insignias', t => /Insignia|Brave/.test(t.name)], ['Crowns', t => /Crown/.test(t.name)], ['Crysts', () => true]],
   'EX shards': [['Unit shards', () => true]],
   'Unit awakening': [['Pearls', (t, key) => PEARLS.test(key)], ['Crystals and materials', (t, key) => key.startsWith('20:290')], ['Prisms', () => true]],
+  Crafting: [['Alcrysts, crysts and megacrysts', t => /cryst\b/i.test(t.name)], ['For enhancing gear', t => /Enhancite|Bluestone|Celestite/.test(t.name)], ['Medals', t => /Medal(lion)?$/.test(t.name)], ['Materials', () => true]],
+  'Keys & battle items': [['Keys', t => t.for[0] == 'key'], ['Healing', t => t.kind == 1], ['Cures', t => t.kind == 2], ['Boosts and others', t => t.kind == 3], ['Damage', t => t.kind == 4]],
   Misc: [['NV to NV+, only in the Japanese version', (t, key) => FOR_ONE.test(key)], ['Awakening items of certain units', () => true]],
 }
 const PEARLS = /^20:(293000[12]00|1209002041)$/ // Transcension, Ascension, Azure
 const FOR_ONE = /^20:(36|882)0*/ // the blue pearls and sapphires that only some units take
-const place = (key, t) => /^(20:240000100|23:904)$/.test(key) ? 'Expansions' : PEARLS.test(key) ? 'Unit awakening' : t.for.includes('ex') ? 'EX shards' : t.for.includes('enhance') ? 'Pots & moogles' : t.for.includes('esper') ? 'Espers' : t.for.includes('ability') ? 'Enhancements'
+const place = (key, t) => t.for[0] == 'craft' ? 'Crafting' : /key|battle/.test(t.for[0]) ? 'Keys & battle items' : /^(20:240000100|23:904)$/.test(key) ? 'Expansions' : PEARLS.test(key) ? 'Unit awakening' : t.for.includes('ex') ? 'EX shards' : t.for.includes('enhance') ? 'Pots & moogles' : t.for.includes('esper') ? 'Espers' : t.for.includes('ability') ? 'Enhancements'
   : t.for.includes('rare') ? /^(Obnixus|Dark Matter|Xenostone)/.test(t.name) ? 'Clash of Wills / Dark Visions' : 'Special items' : /^20:(290|300)/.test(key) || /Prism|Radiant Source/.test(t.name) ? 'Unit awakening' : 'Misc' // every item in one tab only
 const FACE = { 'Unit awakening': '20:1209002041' } // the others show their first item
 const item = key => !key ? null : MONEY[key] || cat.materials[key] || cat.tickets[key] || cat.cards[key.replace('27:', '')]
@@ -517,7 +519,7 @@ const face = t => t.icon ? Object.assign(pic(t.icon), { loading: 'lazy' }) : el(
 const wares = tab => tab == 'Lapis / Gil' ? Object.entries(MONEY) : tab == 'Summoning' ? Object.entries(cat.tickets).sort(([, a], [, b]) => (b.draws[1] > 1) - (a.draws[1] > 1) || b.nv - a.nv || b.draws[1] - a.draws[1] || b.banners.length - a.banners.length)
   : tab == 'Vision cards' ? Object.entries(cat.cards).filter(([, c]) => !c.jp || jpOn()).map(([id, c]) => ['27:' + id, c]).reverse() : Object.entries(cat.materials).filter(([key, t]) => (!t.jp || jpOn()) && place(key, t) == tab && !cat.tickets[key])
 const takers = t => [...new Set((t.units || []).filter(id => jpOn() || !cat.units[id]?.jp).map(id => cat.units[id]?.name).filter(Boolean))] // who takes a material that is not for everyone
-const note = (key, t) => t.draws ? `${range(t.price, t.coin ? 'coin' : 'ticket')} for ${range(t.draws, 'draw')}` + (t.nv ? t.nv >= t.draws[0] ? t.nv > 1 ? ', all NV' : ', NV guaranteed' : `, ${t.nv} NV guaranteed` : '') : key == '23:904' ? 'Adds 5 places for units, friends and so on' : key == '20:240000100' ? "Opens a unit's vision card slot" : key == '27:900020101' ? '15 take a vision card from level 1 to 10' : FOR_ONE.test(key) ? '300 take a unit from NV to NV+: ' + takers(t).join(', ') : key == '20:1209002041' ? '300 take a unit from NV to NV+' : /Minituar$/.test(t.name) ? 'About 700 take a unit from level 1 to 120' : /Pot$|Door$/.test(t.name) ? 'Turns into points in the game' : key.startsWith('27:') ? (t.stats || []).map((n, i) => n && `${STATS[i]} +${n}`).filter(Boolean).join(', ') : ''
+const note = (key, t) => t.makes ? `Makes ${t.makes.slice(0, 3).join(', ')}${t.makes.length > 3 ? ` and ${t.makes.length - 3} more` : ''}` : t.text && t.kind ? t.text : t.draws ? `${range(t.price, t.coin ? 'coin' : 'ticket')} for ${range(t.draws, 'draw')}` + (t.nv ? t.nv >= t.draws[0] ? t.nv > 1 ? ', all NV' : ', NV guaranteed' : `, ${t.nv} NV guaranteed` : '') : key == '23:904' ? 'Adds 5 places for units, friends and so on' : key == '20:240000100' ? "Opens a unit's vision card slot" : key == '27:900020101' ? '15 take a vision card from level 1 to 10' : FOR_ONE.test(key) ? '300 take a unit from NV to NV+: ' + takers(t).join(', ') : key == '20:1209002041' ? '300 take a unit from NV to NV+' : /Minituar$/.test(t.name) ? 'About 700 take a unit from level 1 to 120' : /Pot$|Door$/.test(t.name) ? 'Turns into points in the game' : key.startsWith('27:') ? (t.stats || []).map((n, i) => n && `${STATS[i]} +${n}`).filter(Boolean).join(', ') : ''
 let topupTab = 'Lapis / Gil', topupFind = '', live = {}, chose = () => {} // live: how to show the amount of each item on the screen
 function choose(key, n) {
   n = Math.min(most(key, item(key)), Math.max(0, Math.floor(n) || 0)); if (n) wanted[key] = n; else delete wanted[key]
@@ -542,7 +544,7 @@ function drawTopup() {
   const tabs = Object.keys(SECTIONS).map(name => el('button', { role: 'tab', onclick: () => { topupTab = name; topupFind = q.value = ''; show(); $('main').scrollTop = 0 } }, face(item(FACE[name]) || wares(name)[0][1]), el('span', {}, name), el('b', { className: 'own' })))
   const show = () => {
     topupFind = q.value; live = {}
-    const text = q.value.trim().toLowerCase(), has = t => [t.name, ...t.banners || [], ...takers(t)].join(' ').toLowerCase().includes(text)
+    const text = q.value.trim().toLowerCase(), has = t => [t.name, ...t.banners || [], ...t.makes || [], ...takers(t)].join(' ').toLowerCase().includes(text)
     for (const b of tabs) b.setAttribute('aria-selected', !text && b.children[1].textContent == topupTab)
     jp.hidden = !text && !['Vision cards', 'EX shards', 'Unit awakening', 'Misc'].includes(topupTab)
     if (!text) tabs.find(b => b.ariaSelected == 'true').scrollIntoView({ block: 'nearest', inline: 'center' })

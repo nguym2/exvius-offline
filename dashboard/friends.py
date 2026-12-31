@@ -435,7 +435,7 @@ RARE = ('106200100', '106211240', '900000001', '235018200', '1209001426', '24000
 
 
 def materials(icon, japan):
-    """What the game takes to raise espers, awaken abilities, raise the EX awakening and awaken units, each from its own list of costs, and a few rare items."""
+    """What the game takes to raise espers, awaken abilities, raise the EX awakening and awaken units, each from its own list of costs, a few rare items, what is used in battle, keys, and what recipes take."""
     names, items, out = text('ITEM_NAME'), {r['tL6G9egd']: r for r in rows('mst_decoded/F_ITEM_MST')}, {}
     costs = lambda table, field: (x.split(':')[1] for r in mst(table) for x in r[field].split(',') if x.startswith('20:'))
     for use, ids in (('esper', (r['tL6G9egd'] for r in mst('ITEM_EXT_BEAST'))), ('ability', costs('SUBLIMATION_RECIPE', 'HS7V6Ww1')),
@@ -454,6 +454,18 @@ def materials(icon, japan):
             x['units'] = sorted(takers.get(key, ()))
     for i in (*RARE, *(i for i in items if names.get(i, '').startswith('Obnixus Drop'))):
         out['20:' + i] = {'name': names[i], 'icon': icon(items[i]), 'for': ['rare']}
+    short = text('ITEM_EXPLAIN_SHORT')
+    for i, r in items.items():
+        kind, name = r['2odVXyT8'], names.get(i, '').strip()  # 1 heals, 2 cures, 3 strengthens, 4 does damage
+        if '20:' + i not in out and (kind in ('1', '2', '3', '4') or re.search(r'Key( [IV]+)?$', name) and 'Summon' not in name):
+            out['20:' + i] = {'name': name, 'icon': icon(r), 'for': ['battle' if kind in ('1', '2', '3', '4') else 'key'], 'kind': kind, 'text': short.get(i, '')}
+    made, makes = {'20': names, '21': text('ITEM_EQUIP_NAME'), '22': text('MATERIA_NAME')}, {}
+    for r in mst('RECIPE'):
+        for x in r['HS7V6Ww1'].split(','):
+            if x.startswith('20:'):
+                makes.setdefault(x.split(':')[1], set()).add(made[r['gak9Gb3N']].get(r['6uIYE15X'], '').strip())
+    for i in sorted(set(makes) & set(items), key=int):
+        out.setdefault('20:' + i, {'name': names.get(i, i).strip(), 'icon': icon(items[i]), 'for': ['craft'], 'makes': sorted(makes[i] - {''})})
     voucher = next(r for r in mst('IMPORTANT_ITEM') if r['2dfixko3'] == '904')
     out['23:904'] = {'name': text('IMPORTANT_ITEM_NAME')['904'], 'icon': icon(voucher), 'for': ['rare']}
     names = text('UNITS_NAME')
@@ -1072,6 +1084,8 @@ if __name__ == '__main__':
             gives = {t['name']: (t['price'][0], t['draws'][1], t['nv']) for t in CAT['tickets'].values()}
             assert [gives[n] for n in ('NV Guaranteed 10+1 Summon Ticket (3★/4★/5★/NV)', '8th Anniversary NV Guaranteed 11 Summon Ticket', '1/40 NV Summon Ticket', 'Light NV Guaranteed Summon Ticket (2024/1)', 'Guaranteed Ticket (5★/NV)')] == [(1, 11, 1), (1, 11, 11), (40, 1, 1), (1, 1, 1), (1, 1, 0)]
             assert [(CAT['materials']['20:' + i]['jp'], len(CAT['materials']['20:' + i].get('units', ()))) for i in ('360001000', '882000405', '1209002041')] == [(True, 5), (True, 1), (False, 0)] and not CAT['materials']['20:293000200']['jp']
+            assert {'Fine Alcryst', 'Screamroot'} <= {CAT['materials'][k]['name'] for k in use('craft')} and len(use('craft')) > 900 and all(CAT['materials'][k]['makes'] for k in use('craft'))
+            assert {'Magic Key', 'Skeleton Key', 'Monthly Fortune Hunt Key IV'} <= {CAT['materials'][k]['name'] for k in use('key')} and {'Potion', 'Phoenix Down', 'Remedy', 'Tent', 'Bomb Arm'} <= {CAT['materials'][k]['name'] for k in use('battle')}
             assert len(use('rare')) == 20 and {'Star Quartz', 'Omniprism', 'Expansion Voucher', 'Obnixus Drop (Volt)'} <= {CAT['materials'][k]['name'] for k in use('rare')}
             give({**use('ability'), '30:0': 5000000}, CAT, here)  # more than one mail holds
             sent = [f.read_text().splitlines() for f in (here / 'data/gifts').iterdir()]

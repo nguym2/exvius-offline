@@ -158,7 +158,7 @@ Unit search and Encyclopedia show what you own, at any rank, and can show only t
 each has its own Steel Castle abilities, up to three. They can only be saved while your game is closed; the page offers to close it. When a party needs every copy without abilities, one of its units wears the new one. The save
 from before the last change is kept as `data/campaign-before-castle.json`.
 
-**Lapis & items** sends lapis, gil, summon tickets, the materials for espers, abilities, EX and unit awakening, and pots, doors, cactuars, over-level units, trust moogles, any vision card and rare items such as Star Quartz and Omniprisms, in any amount, to the in-game mail of the player you pick; every player can send to every other. Open the
+**Lapis & items** sends lapis, gil, summon tickets, the materials for espers, abilities, EX and unit awakening, and pots, doors, cactuars, over-level units, trust moogles, any vision card, rare items such as Star Quartz and Omniprisms, crafting materials, keys and battle items, in any amount, to the in-game mail of the player you pick; every player can send to every other. Open the
 mail from the home screen and claim it. Each ticket shows which banners take it. The page only leaves a file in that player's
 `data/gifts`; the game itself adds the mail, so the save stays safe.
 
