@@ -302,6 +302,7 @@ static void *sym(const char *name) {
 }
 static uint64_t resolve(uint32_t i) {
     Sym *s = symtab + i; if (!strcmp(strtab + s->name, "_ZThn16_N18SupportSelectScene11initConnectEv")) return (uint64_t)support_connect; // java.h
+    if (!strcmp(strtab + s->name, "_ZThn16_N18SupportSelectScene11updateEventEv")) return (uint64_t)support_update;
     if (!strcmp(strtab + s->name, "_ZN12MailTopScene11initConnectEv")) return (uint64_t)mail_connect;
     if (!strcmp(strtab + s->name, "_ZN21ReinforcementResponse15readParamCommonEPKcS1_")) return (uint64_t)friend_field;
     if (!strcmp(strtab + s->name, "_ZN35ReinforcementVisionCardInfoResponse15readParamCommonEPKcS1_")) return (uint64_t)card_field;

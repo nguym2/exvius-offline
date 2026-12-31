@@ -498,7 +498,7 @@ const SECTIONS = { // each tab, and the parts its items fall in: the first that 
   'Special items': [['Quartz and prisms', () => true]],
   Expansions: [['Card slots and places', () => true]],
   'Clash of Wills / Dark Visions': [['Dark Matter and Xenostone Shards', t => !/^Obnixus/.test(t.name)], ['Obnixus Drops', () => true]],
-  Espers: [['Esper ores', t => / Ore$/.test(t.name)], ['Magicite', t => /Magicite/.test(t.name)], ['Megacite', t => /Megacite/.test(t.name)], ['Supercite', t => /Supercite/.test(t.name)]],
+  Espers: [['For unlocking more of an esper', t => t.name == 'Galvanite'], ['Esper ores', t => / Ore$/.test(t.name)], ['Magicite', t => /Magicite/.test(t.name)], ['Megacite', t => /Megacite/.test(t.name)], ['Supercite', t => /Supercite/.test(t.name)]],
   Enhancements: [['Forticites', t => /Forticite/.test(t.name)], ['Insignias', t => /Insignia|Brave/.test(t.name)], ['Crowns', t => /Crown/.test(t.name)], ['Crysts', () => true]],
   'EX shards': [['Unit shards', () => true]],
   'Unit awakening': [['Pearls', (t, key) => PEARLS.test(key)], ['Crystals and materials', (t, key) => key.startsWith('20:290')], ['Prisms', () => true]],
@@ -602,7 +602,7 @@ $('save').onclick = async () => {
   const f = view == 'friends'; if (f) for (const x of friends) if (lopsided(x) && !await askOther(x)) return
   $('save').disabled = document.body.inert = true
   try {
-    if (f) { take((await call('save', { who, friends, known })).friends); draw(); say('Saved. In the game, open the companion screen to see it.') }
+    if (f) { take((await call('save', { who, friends, known })).friends); draw(); say('Saved. The companion screen in the game shows it right away.') }
     else { await call('give', { who: gift, items: wanted }); wanted = {}; await refresh(); drawTopup(); say(`Sent to ${gift}. In the game, open the mail from the home screen and claim it.`) }
   } catch (e) { say((f ? 'Not saved: ' : 'Not sent: ') + e.message, true); $('save').disabled = false }
   document.body.inert = false

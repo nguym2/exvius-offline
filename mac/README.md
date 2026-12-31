@@ -91,8 +91,8 @@ opens a page in your browser with two parts, for the owner. Signed-in players ge
 **Friends, lapis & items**. It can stay open while you play.
 
 **Friends** looks like the game's unit screen: click a slot to change the unit, gear, abilities, vision card or esper.
-You do not need to own anything. Press Save, then open the companion screen in the game (if it is already open, go back
-and open it again). A companion you have already taken into a quest does not change.
+You do not need to own anything. Press Save and the companion screen in the game shows it right away, also
+while it is open. A companion you have already picked stays as it was: go back and pick it again.
 
 Each unit is listed once. Two switches above its picture, **NV+** and **Brave Shift**, change its form, so Slayer of God Fei
 becomes Weltall-2. Each form has its own gear and abilities, as in the game; level, vision card and esper are shared. When

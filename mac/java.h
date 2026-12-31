@@ -364,7 +364,7 @@ static int have(int from, int to) { // were these found in this very game file?
     return 1;
 }
 // Friends can be edited while the game runs. The game keeps the parsed file for good but builds its friend list from it on
-// every request, so when the companion screen opens, a changed file is parsed and checked by the game's own code and put in the
+// every request, so when the companion screen opens, and while it is open, a changed file is parsed and checked by the game's own code and put in the
 // old one's place. The client then asks for the whole list again, as it does at login.
 static int friends_update(void) { // 1 if there are new friends to fetch
     static int known = -1; struct stat s; const char *p = friends_file(&s);
@@ -381,11 +381,21 @@ static int friends_update(void) { // 1 if there are new friends to fetch
     } else fprintf(stderr, "[friends] restart the game to use the changed friends\n");
     free(text); return good;
 }
-static void support_connect(char *scene) { // stands in for the companion screen's own step for fetching what it needs
-    if (!friends_update()) { ((void (*)(void *))sym("_ZThn16_N18SupportSelectScene11initConnectEv"))(scene); return; } // otherwise what it sets up is redone after the answer
+static void friends_fetch(char *scene) {
     void *r = ((void *(*)(size_t))sym("_Znwm"))(0x58); ((void (*)(void *, int))sym("_ZN27GetReinforcementInfoRequestC1Eb"))(r, 1);
     char *user = ((char *(*)(void))sym("_ZN9UserState6sharedEv"))(); ((void (*)(void *, int))sym("_ZN27GetReinforcementInfoRequest8setTabNoEi"))(r, *(int *)(user + 0xbc));
     scene[0x38c] = 1; ((void (*)(void *, void *))sym("_ZN9GameScene9accessPhpEP11RequestData"))(scene, r); // 1: wait for the answer before showing the list
+}
+static void support_connect(char *scene) { // stands in for the companion screen's own step for fetching what it needs
+    if (friends_update()) friends_fetch(scene); // what the original sets up is redone after the answer
+    else ((void (*)(void *))sym("_ZThn16_N18SupportSelectScene11initConnectEv"))(scene);
+}
+static void support_update(char *scene) { // stands in for what the companion screen does for each picture
+    static void (*update)(void *); static int n; if (!update) update = sym("_ZThn16_N18SupportSelectScene11updateEventEv");
+    if (++n % 30 == 0 && !((*(int (***)(void *))scene)[0x828 / 8](scene) & 1) && friends_update()) { // twice a second, but not while the list slides in
+        *(int *)(scene + 0x6c4) = 1; friends_fetch(scene); return; // 1: draw the list again after the answer, as its own refresh button did
+    }
+    update(scene);
 }
 // The rules put every friend on the first tab of the companion screen (Favorite). The ids of random friends (players.py) end in
 // the number of their tab, 1 to 5. A friend and its vision card each carry the tab.

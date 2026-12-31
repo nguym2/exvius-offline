@@ -438,7 +438,8 @@ def materials(icon, japan):
     """What the game takes to raise espers, awaken abilities, raise the EX awakening and awaken units, each from its own list of costs, a few rare items, what is used in battle, keys, and what recipes take."""
     names, items, out = text('ITEM_NAME'), {r['tL6G9egd']: r for r in rows('mst_decoded/F_ITEM_MST')}, {}
     costs = lambda table, field: (x.split(':')[1] for r in mst(table) for x in r[field].split(',') if x.startswith('20:'))
-    for use, ids in (('esper', (r['tL6G9egd'] for r in mst('ITEM_EXT_BEAST'))), ('ability', costs('SUBLIMATION_RECIPE', 'HS7V6Ww1')),
+    for use, ids in (('esper', ['107005000', *(r['tL6G9egd'] for r in mst('ITEM_EXT_BEAST'))]),  # Galvanite is not in the list: it unlocks, the others give experience
+                     ('ability', costs('SUBLIMATION_RECIPE', 'HS7V6Ww1')),
                      ('ex', costs('NV_EX_CLASS_UP', 'KCk8u0am')), ('unit', costs('UNIT_CLASS_UP', 'KCk8u0am'))):
         for i in sorted(set(ids) & set(items), key=int):
             out.setdefault('20:' + i, {'name': names.get(i, i).strip(), 'icon': icon(items[i]), 'for': []})['for'].append(use)
@@ -1077,7 +1078,7 @@ if __name__ == '__main__':
             give({'50:0': 5000, '23:180': 10}, CAT, anna)
             assert (waiting(anna), waiting(here)) == (1, 0) and next((anna / 'data/gifts').iterdir()).read_text() == '50 0 5000\n23 180 10\n'
             use = lambda kind: {k: 100 for k, x in CAT['materials'].items() if kind in x['for']}
-            assert {'Magicite Shard', 'Magicite', 'Red Megacite', 'Violet Supercite', 'Esper Ore', 'Black Esper Ore'} <= {CAT['materials'][k]['name'] for k in use('esper')} and len(use('esper')) == 35
+            assert {'Magicite Shard', 'Magicite', 'Red Megacite', 'Violet Supercite', 'Esper Ore', 'Black Esper Ore', 'Galvanite'} <= {CAT['materials'][k]['name'] for k in use('esper')} and len(use('esper')) == 36
             assert {'Yellow Forticite', 'Healing Purecryst', 'Brave Insignia (FFBE S3)', "Master's Crown"} <= {CAT['materials'][k]['name'] for k in use('ability')}
             assert {'Transcension Pearl', 'Dark Fina Fragment'} <= {CAT['materials'][k]['name'] for k in use('ex')} and "Aileen's Prism" in {CAT['materials'][k]['name'] for k in use('unit')}
             assert {'King Tough Pot', 'Soul Door', 'King Burst Pot', 'King Metal Minituar', 'Emperor Gigantuar', 'Super Trust Moogle (100%)'} <= {CAT['materials'][k]['name'] for k in use('enhance')} and len(use('enhance')) == 20
